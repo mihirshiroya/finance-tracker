@@ -1,0 +1,7 @@
+profile  ✅ 
+transactions add ✅ update ✅ delete ✅ fixing filters ✅ fixing search ✅ fixing import and export ✅  fixing accounts filter ✅
+overview  ✅  fixing currency display according to preference ✅
+budgets ✅ fixing modify category limits ✅ 
+Analytics ✅ fixing Analytics bugs locate in spending ✅ 
+
+v2 - recurring bills 
