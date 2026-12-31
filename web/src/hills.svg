@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 280" fill="none">
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffe7a6"/>
+      <stop offset="1" stop-color="#ffaf66"/>
+    </linearGradient>
+    <linearGradient id="rise">
+      <stop stop-color="#105348"/>
+      <stop offset="1" stop-color="#2e9979"/>
+    </linearGradient>
+    <path id="spark" d="M0 -10Q1 -1 8 0Q1 1 0 10Q-1 1 -8 0Q-1 -1 0 -10" fill="#ffebba"/>
+  </defs>
+  <g stroke="#77c4a2" stroke-opacity=".22">
+    <circle cx="375" cy="158" r="104"/>
+    <circle cx="375" cy="158" r="139"/>
+    <circle cx="375" cy="158" r="174"/>
+  </g>
+  <circle cx="375" cy="158" r="76" fill="url(#sun)"/>
+  <use href="#spark" x="224" y="80"/>
+  <use href="#spark" x="482" y="38"/>
+  <circle cx="275" cy="41" r="2" fill="#ffe7a6"/>
+  <circle cx="533" cy="94" r="2" fill="#ffe7a6"/>
+  <path d="M0 267Q160 132 308 167T580 129V280H0Z" fill="url(#rise)"/>
+  <path d="M54 280Q205 263 365 186T580 162V280Z" fill="#6fc29e"/>
+  <path d="M19 280Q137 162 313 209T580 195V280Z" fill="#298166"/>
+  <path d="M151 280Q255 218 375 238T580 178V280Z" fill="#145749"/>
+  <path d="M332 280Q473 205 580 230V280Z" fill="#0b4039"/>
+</svg>

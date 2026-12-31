@@ -1,0 +1,8 @@
+**
+!web/
+!web/**
+!openapi.yaml
+web/node_modules
+web/dist
+web/.env*
+web/coverage

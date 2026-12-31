@@ -1,0 +1,36 @@
+# Finance Tracker
+
+The 2.0 development stack lives in `server/` (Spring Boot, Java 25, Flyway and PostgreSQL 18) and `web/` (React, TypeScript and Vite). The original Express and React applications remain in `Backend/` and `Frontend/` for the migration period. The two stacks use different databases. Starting the new stack never imports or deletes old records.
+
+## Local development
+
+From this directory with Docker Compose v2, run
+
+```sh
+docker compose up --build
+```
+
+Open http://localhost:5173 when the API has started. The web dev server proxies `/api` to Spring. Check `curl -fsS http://localhost:5173/api/v1/status` for a database-backed readiness response. Use `WEB_PORT=5174` if the original client is already running. Run `docker compose down` to stop the stack and retain the database volume. The isolated database and sample credentials are for local development only. Do not expose the Vite server to the internet.
+
+## Verify changes
+
+Use a disposable PostgreSQL 18 database with the three `SPRING_DATASOURCE_*` variables from the verification workflow for host-side builds. The tests apply real migrations.
+
+```sh
+mvn -B -f server/pom.xml verify
+cd web
+npm ci
+npm run generate
+npm test
+npm run build
+cd ../e2e
+npm ci
+npx playwright install chromium
+npm test
+```
+
+The browser suite needs a running stack. Set `APP_URL` for another origin. Edit `openapi.yaml` first and commit regenerated client code with API changes. For hot reload run `npm run dev` in `web/` with Spring listening on port 8080, or set `API_TARGET` to its origin.
+
+## Legacy privacy upgrade
+
+Stop legacy writes before cleaning any existing database. Use the updated client and API together. From `Backend/` with the intended `MONGO_URI` configured, run `npm run privacy:purge` for a count only. After confirming the target and authorizing irreversible removal, run `npm run privacy:purge -- --apply` and repeat the count. It must be zero before reopening writes. Review any historical backups and logs separately under your retention policy. Never upload production data to CI.

@@ -1,0 +1,21 @@
+openapi: 3.0.3
+info:
+  title: Finance Tracker
+  version: 1.0.0
+paths:
+  /api/v1/status:
+    get:
+      operationId: getStatus
+      security: []
+      responses:
+        "200":
+          description: Service is running
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
