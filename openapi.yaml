@@ -2,20 +2,290 @@ openapi: 3.0.3
 info:
   title: Finance Tracker
   version: 1.0.0
+  description: For unsafe methods obtain a fresh token at GET /api/v1/auth/csrf and
+    send it as X-CSRF-TOKEN with the same session cookie.
 paths:
   /api/v1/status:
     get:
       operationId: getStatus
       security: []
       responses:
-        "200":
+        '200':
           description: Service is running
           content:
             application/json:
               schema:
                 type: object
-                required: [status]
+                required:
+                - status
                 properties:
                   status:
                     type: string
-                    enum: [ok]
+                    enum:
+                    - ok
+  /api/v1/auth/csrf:
+    get:
+      operationId: getCsrf
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - token
+                properties:
+                  token:
+                    type: string
+      security: []
+  /api/v1/auth/register:
+    post:
+      operationId: register
+      responses:
+        '204':
+          description: Success
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - email
+              - password
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      security: []
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      responses:
+        '204':
+          description: Success
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - email
+              - password
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      security: []
+  /api/v1/auth/forgot:
+    post:
+      operationId: forgot
+      responses:
+        '204':
+          description: Success
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - email
+              properties:
+                email:
+                  type: string
+      security: []
+  /api/v1/auth/verify:
+    post:
+      operationId: verify
+      responses:
+        '204':
+          description: Success
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - token
+              properties:
+                token:
+                  type: string
+      security: []
+  /api/v1/auth/reset:
+    post:
+      operationId: reset
+      responses:
+        '204':
+          description: Success
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - token
+              - password
+              properties:
+                token:
+                  type: string
+                password:
+                  type: string
+      security: []
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      responses:
+        '204':
+          description: Success
+      security: []
+  /api/v1/me:
+    get:
+      operationId: getMe
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - email
+                - currency
+                - timeZone
+                - theme
+                properties:
+                  email:
+                    type: string
+                  currency:
+                    type: string
+                  timeZone:
+                    type: string
+                  theme:
+                    type: string
+                    enum:
+                    - light
+                    - dark
+                    - system
+    put:
+      operationId: putMe
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - email
+                - currency
+                - timeZone
+                - theme
+                properties:
+                  email:
+                    type: string
+                  currency:
+                    type: string
+                  timeZone:
+                    type: string
+                  theme:
+                    type: string
+                    enum:
+                    - light
+                    - dark
+                    - system
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - currency
+              - timeZone
+              - theme
+              properties:
+                currency:
+                  type: string
+                timeZone:
+                  type: string
+                theme:
+                  type: string
+                  enum:
+                  - light
+                  - dark
+                  - system
+  /api/v1/sessions:
+    get:
+      operationId: getSessions
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - id
+                  - current
+                  - lastAccess
+                  properties:
+                    id:
+                      type: string
+                    current:
+                      type: boolean
+                    lastAccess:
+                      type: string
+    delete:
+      operationId: deleteSessions
+      responses:
+        '204':
+          description: Success
+  /api/v1/sessions/{id}:
+    delete:
+      operationId: deleteSession
+      responses:
+        '204':
+          description: Success
+      parameters:
+      - name: id
+        required: true
+        schema:
+          type: string
+        in: path
+  /api/v1/passkeys:
+    get:
+      operationId: getPasskeys
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - id
+                  - label
+                  properties:
+                    id:
+                      type: string
+                    label:
+                      type: string
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: SESSION
+security:
+- session: []

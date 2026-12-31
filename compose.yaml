@@ -13,12 +13,17 @@ services:
       interval: 3s
       timeout: 3s
       retries: 30
+  mail:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:8025:8025"]
   api:
     build: ./server
     depends_on:
       db:
         condition: service_healthy
     environment:
+      APP_ORIGIN: http://localhost:${WEB_PORT:-5173}
+      SPRING_MAIL_HOST: mail
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/finance
       SPRING_DATASOURCE_USERNAME: finance
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-finance}

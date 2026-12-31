@@ -4,7 +4,11 @@ import {
   ArrowLeftRight, ArrowRight, CalendarDays, ChartNoAxesCombined, ChartPie, ChevronRight,
   Ellipsis, Layers, LayoutDashboard, Moon, ReceiptText, Settings, Sun, Wallet,
 } from 'lucide-react'
-import { useGetStatusQuery } from './generated'
+import { useDispatch } from 'react-redux'
+import SignIn from './SignIn'
+import Profile from './Profile'
+import { api } from './api'
+import { useGetMeQuery, useGetStatusQuery } from './generated'
 
 const primary = [
   { title: 'Overview', path: '/', Icon: LayoutDashboard },
@@ -76,8 +80,25 @@ function initialTheme() {
 }
 
 export default function App() {
+  const dispatch = useDispatch()
+  const { data: me, error, refetch } = useGetMeQuery(undefined, { pollingInterval: 60_000 })
+  function clearSession() {
+    dispatch(api.util.resetApiState())
+  }
   const { pathname } = useLocation()
   const [theme, setTheme] = useState(initialTheme)
+  useEffect(() => {
+    if (!me) return
+    if (me.theme !== 'system') {
+      setTheme(me.theme)
+      return
+    }
+    const preference = window.matchMedia('(prefers-color-scheme: dark)')
+    const follow = () => setTheme(preference.matches ? 'dark' : 'light')
+    follow()
+    preference.addEventListener('change', follow)
+    return () => preference.removeEventListener('change', follow)
+  }, [me])
   const current = pages.find(page => page.path === pathname)
   const next = theme === 'light' ? 'dark' : 'light'
   useEffect(() => {
@@ -88,6 +109,9 @@ export default function App() {
     document.title = (current?.title ?? 'Page not found') + ' · Finance Tracker'
   }, [current])
 
+  if (error && 'status' in error && error.status === 401) return <SignIn onSuccess={clearSession} />
+  if (error) return <main><p role="alert">Could not check your session.</p><button onClick={refetch}>Retry</button></main>
+  if (!me) return <main role="status">Checking your session…</main>
   return (
     <div className="shell">
       <a className="skip" href="#main">Skip to content</a>
@@ -119,15 +143,7 @@ export default function App() {
               {secondary.map(page => <NavItem key={page.path} {...page} />)}
             </section>
           } />
-          <Route path="/settings" element={
-            <section className="preferences">
-              <label htmlFor="theme">Appearance</label>
-              <select id="theme" value={theme} onChange={event => setTheme(event.target.value)}>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-              </select>
-            </section>
-          } />
+          <Route path="/settings" element={<Profile me={me} refresh={refetch} onExit={clearSession} />} />
           {pages.filter(page => !['/', '/more', '/settings'].includes(page.path)).map(({ path, Icon, title }) =>
             <Route key={path} path={path} element={
               <section className="empty">

@@ -34,3 +34,9 @@ The browser suite needs a running stack. Set `APP_URL` for another origin. Edit 
 ## Legacy privacy upgrade
 
 Stop legacy writes before cleaning any existing database. Use the updated client and API together. From `Backend/` with the intended `MONGO_URI` configured, run `npm run privacy:purge` for a count only. After confirming the target and authorizing irreversible removal, run `npm run privacy:purge -- --apply` and repeat the count. It must be zero before reopening writes. Review any historical backups and logs separately under your retention policy. Never upload production data to CI.
+
+## Identity and local mail
+
+Use **Create account** and check the development inbox at http://localhost:8025 to verify the email address. Compose runs Mailpit locally and sends no mail externally. Use disposable test credentials. In Settings you can manage appearance, currency, time zone, passkeys and sessions. Passkeys require a supported browser on localhost or HTTPS. The relying-party origin must match the page origin exactly, including the port.
+
+For a host-side development server, use SMTP on localhost port 1025 and set `APP_ORIGIN` when using a different origin. The browser tests use a dedicated local Mailpit inbox (`MAIL_URL`) and create test accounts. Never point them at production. Configure trusted HTTPS, the external origin, private SMTP and production-grade secrets before deployment. The current rate limit is process-local and groups requests by source IP.

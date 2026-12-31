@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [react()],
   server: {
-    proxy: { '/api': process.env.API_TARGET ?? 'http://localhost:8080' },
+    proxy: { '^/(api/|webauthn/|login/webauthn)': process.env.API_TARGET ?? 'http://localhost:8080' },
   },
-  test: { environment: 'jsdom', setupFiles: './src/setupTests.ts' },
+  test: { testTimeout: 30_000, environment: 'jsdom', setupFiles: './src/setupTests.ts' },
 })

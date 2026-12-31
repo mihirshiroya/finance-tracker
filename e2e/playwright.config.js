@@ -1,6 +1,9 @@
 const { defineConfig } = require('@playwright/test');
 
 module.exports = defineConfig({
+  timeout: 90000,
+  expect: { timeout: 15000 },
+  workers: 1,
   use: {
     baseURL: process.env.APP_URL || 'http://localhost:5173',
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },

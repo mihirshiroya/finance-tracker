@@ -139,3 +139,42 @@ select { padding: 10px; }
   .heading { padding: 18px; }
   .empty { padding: 28px 14px; }
 }
+
+.auth {
+  max-width: none;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 20px;
+  background: url('./hills.svg') no-repeat right bottom / auto 66%, #105348;
+}
+.auth section { width: min(100%, 420px); padding: clamp(22px, 6vw, 40px); }
+.auth .brand { padding: 0; margin-bottom: 30px; }
+.auth h1 { font-size: 1.7rem; }
+.auth p, .profile p { color: var(--muted); margin-top: 12px; }
+.auth form, .profile form { margin-top: 22px; }
+form, fieldset, label { display: grid; gap: 14px; border: 0; margin: 0; padding: 0; min-width: 0; }
+label { gap: 6px; font-size: .93rem; font-weight: 600; }
+input, select {
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  padding: 12px;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  background: var(--surface);
+}
+.auth button, .profile button { padding: 10px 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
+button.solid { background: var(--accent); color: var(--surface); }
+button:disabled { opacity: .65; cursor: wait; }
+.auth button:hover, .profile button:hover { text-decoration: underline; }
+.auth .links { margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.auth .links button { background: none; border: 0; font-size: .9rem; color: var(--accent); padding: 4px 0; }
+.auth [role=alert], .profile [role=alert] { color: light-dark(#a32630, #ffaca9); }
+.profile { display: grid; gap: 20px; max-width: 640px; }
+.profile section { padding: 24px; min-width: 0; overflow-wrap: anywhere; }
+.item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.item button { flex-shrink: 0; }
+.profile section > button { margin-top: 20px; }
