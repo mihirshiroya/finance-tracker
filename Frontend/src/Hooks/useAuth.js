@@ -25,7 +25,6 @@ export const useAuth = () => {
   // Set user when data is available
   useEffect(() => {
     if (currentUserData?.user) {
-      console.log("✅ Setting user from /me:", currentUserData.user);
       dispatch(setUser(currentUserData.user));
     }
   }, [currentUserData, dispatch]);
@@ -42,7 +41,7 @@ export const useAuth = () => {
         currentUserError?.data?.message?.toLowerCase().includes("token");
 
       if (isAuthError) {
-        console.warn("⚠️ Clearing auth due to token error:", currentUserError);
+        console.warn("⚠️ Clearing auth due to token error");
         dispatch(clearAuth());
       }
     }

@@ -121,14 +121,6 @@ const Budgets = () => {
   const [removeCategory, { isLoading: isRemovingCategory }] =
     useRemoveCategoryMutation();
 
-  // Debug logging
-  useEffect(() => {
-    console.log("Budget Data:", budgetData);
-    console.log("Is Fetching:", isFetching);
-    console.log("Fetch Error:", fetchError);
-    console.log("Selected Month/Year:", selectedMonth, selectedYear);
-  }, [budgetData, isFetching, fetchError, selectedMonth, selectedYear]);
-
   // Extract data from RTK Query response with proper fallbacks
   const totalBudget = budgetData?.data?.totalBudget || budgetData?.budget || 0;
   const categories = budgetData?.data?.categories || [];
@@ -201,7 +193,7 @@ const Budgets = () => {
         // Refetch to sync with server
         refetch();
       } catch (error) {
-        console.error("Failed to update category spending:", error);
+        console.error("Failed to update category spending");
         // Revert local value on error
         setLocalSliderValues((prev) => ({
           ...prev,
@@ -260,7 +252,7 @@ const Budgets = () => {
       setIsAdjustModalOpen(false);
       refetch();
     } catch (error) {
-      console.error("Failed to update budget:", error);
+      console.error("Failed to update budget");
     }
   };
 
@@ -287,7 +279,7 @@ const Budgets = () => {
       setIsCategoryModalOpen(false);
       refetch();
     } catch (error) {
-      console.error("Failed to update categories:", error);
+      console.error("Failed to update categories");
     }
   };
 
@@ -314,7 +306,7 @@ const Budgets = () => {
       // Refetch to sync with server
       refetch();
     } catch (error) {
-      console.error("Failed to delete category:", error);
+      console.error("Failed to delete category");
       alert("Failed to delete category. Please try again.");
     }
   };
@@ -358,7 +350,7 @@ const Budgets = () => {
       setNewCategoryLimit("");
       refetch();
     } catch (error) {
-      console.error("Failed to add category:", error);
+      console.error("Failed to add category");
     }
   };
 
@@ -387,7 +379,7 @@ const Budgets = () => {
       await createBudget(budgetDataToSend).unwrap();
       refetch();
     } catch (error) {
-      console.error("Failed to create budget:", error);
+      console.error("Failed to create budget");
     }
   };
 

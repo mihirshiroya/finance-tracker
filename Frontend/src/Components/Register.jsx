@@ -87,7 +87,7 @@ export default function RegisterForm() {
       }).unwrap();
     } catch (err) {
       // Error is handled by Redux state
-      console.error('Registration failed:', err);
+      console.error('Registration failed');
     }
   };
 

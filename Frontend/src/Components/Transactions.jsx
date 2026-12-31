@@ -177,7 +177,6 @@ const Transactions = () => {
     return options;
   }, [user]);
 
-  console.log(`accountOptions: ${JSON.stringify(accountOptions)}`);
 
   const addTransaction = async () => {
     if (!selectedTransaction?.name || !selectedTransaction?.amount) {
@@ -194,7 +193,7 @@ const Transactions = () => {
       setTransactions((prev) => [response, ...prev]); // Add newly created transaction to local state
       closeModal(); // Close modal if you have one
     } catch (err) {
-      console.error("Error creating transaction:", err);
+      console.error("Error creating transaction");
       alert("Failed to create transaction. Please try again.");
     }
   };
@@ -217,7 +216,7 @@ const Transactions = () => {
       );
       closeModal(); // Close modal if applicable
     } catch (err) {
-      console.error("Error updating transaction:", err);
+      console.error("Error updating transaction");
       alert("Failed to update transaction. Please try again.");
     }
   };
@@ -314,7 +313,6 @@ const Transactions = () => {
     if (allTxnsData) {
       setAllTxns(allTxnsData);
     }
-    console.log("allTxnsData", allTxnsData);
   }, [allTxnsData]); // <-- Fix: add dependency here
 
   const newTransactionTemplate = {
@@ -362,7 +360,7 @@ const Transactions = () => {
       await deleteTransaction(selectedTransaction._id).unwrap();
       closeModal(); // Close the modal after successful deletion
     } catch (error) {
-      console.error("Failed to delete transaction:", error);
+      console.error("Failed to delete transaction");
       // You can add toast/error message here
     }
   };
@@ -378,7 +376,7 @@ const Transactions = () => {
       closeModal();
       refetch();
     } catch (error) {
-      console.error("Failed to create transaction:", error);
+      console.error("Failed to create transaction");
       alert("Failed to create transaction. Please try again.");
     }
   };
@@ -397,7 +395,7 @@ const Transactions = () => {
       closeModal();
       refetch();
     } catch (error) {
-      console.error("Failed to update transaction:", error);
+      console.error("Failed to update transaction");
       alert("Failed to update transaction. Please try again.");
     }
   };
@@ -408,13 +406,12 @@ const Transactions = () => {
       closeModal();
       refetch();
     } catch (error) {
-      console.error("Failed to delete transaction:", error);
+      console.error("Failed to delete transaction");
       alert("Failed to delete transaction. Please try again.");
     }
   };
 
   const handleExport = () => {
-    console.log("all txns", allTxns);
     if (!allTxns.transactions) {
       alert("No transactions to export.");
       return;
@@ -495,13 +492,13 @@ const Transactions = () => {
           alert("Transactions imported successfully.");
           refetch();
         } catch (error) {
-          console.error("Failed to import transactions:", error);
+          console.error("Failed to import transactions");
           alert("Failed to import some transactions. Please try again.");
         }
       },
       error: (error) => {
         alert("Failed to parse CSV file.");
-        console.error("CSV Parse Error:", error);
+        console.error("CSV Parse Error");
       },
     });
     e.target.value = null;

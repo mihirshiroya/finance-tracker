@@ -252,7 +252,6 @@ export default function Profile() {
   };
 
   const handleLogout = async () => {
-    console.log("Logging out...");
     // Implement logout logic
   };
 

@@ -65,7 +65,7 @@ export default function Navbar({ collapsed, setCollapsed }) {
     try {
       await logout().unwrap();
     } catch (err) {
-      console.error("Logout failed:", err);
+      console.error("Logout failed");
     } finally {
       dispatch(clearAuth());
       navigate("/login");

@@ -21,11 +21,6 @@ export default function LoginForm({ onToggle }) {
   const { loading, error, isAuthenticated } = useSelector(state => state.auth)
   const [loginUser, { isLoading, isSuccess, isError, error: loginError }] = useLoginMutation()
 
-  // Debug: Log authentication state changes
-  useEffect(() => {
-    console.log('Auth state changed:', { isAuthenticated, loading, error })
-  }, [isAuthenticated, loading, error])
-
   // Clear errors when component mounts
   useEffect(() => {
     dispatch(clearError())
@@ -33,9 +28,7 @@ export default function LoginForm({ onToggle }) {
 
   // Handle successful login redirect
   useEffect(() => {
-    console.log('Login success effect triggered:', { isSuccess, isAuthenticated })
     if (isSuccess && isAuthenticated) {
-      console.log('Login was successful, redirecting to dashboard...')
       // Small delay to ensure DOM updates
       setTimeout(() => {
         navigate("/", { replace: true })
@@ -70,27 +63,13 @@ export default function LoginForm({ onToggle }) {
     if (!validateForm()) return
 
     try {
-      console.log('Attempting login...')
-      const result = await loginUser({
+      await loginUser({
         email: formData.email,
         password: formData.password,
         rememberMe: formData.rememberMe
       }).unwrap()
-      
-      console.log('Login successful:', result)
-      console.log('Current auth state after login:', { isAuthenticated, loading })
-      
-      // Force navigation if needed (temporary debug)
-      setTimeout(() => {
-        console.log('Delayed auth state check:', { isAuthenticated, loading })
-        if (isAuthenticated) {
-          console.log('Force navigating to dashboard...')
-          navigate("/", { replace: true })
-        }
-      }, 100)
-      
     } catch (err) {
-      console.error('Login failed:', err)
+      console.error('Login failed')
     }
   }
 

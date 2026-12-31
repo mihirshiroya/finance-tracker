@@ -144,7 +144,6 @@ export const selectError = (state) => state.budget.error;
 
 // Computed selectors
 export const selectTotalSpent = (state) => {
-    console.log("Total Spent:", state.budget.categories);
   return state.budget.categories.reduce((sum, cat) => sum + cat.spent, 0);
 };
 

@@ -14,7 +14,7 @@ const app = express();
 // Middleware
 app.use(helmet());
 app.use(
-  morgan('dev', {
+  morgan(':method :status :response-time ms', {
     skip: (req, res) => req.method === 'OPTIONS',
   })
 );
@@ -49,5 +49,5 @@ mongoose.connect(process.env.MONGO_URI, {
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 })
 .catch((err) => {
-  console.error('MongoDB connection error:', err);
+  console.error('MongoDB connection error:', err.name);
 });
