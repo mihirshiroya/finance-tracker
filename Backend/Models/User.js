@@ -3,119 +3,14 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const validator = require('validator');
 
-// Bank Account Schema
-const bankAccountSchema = new mongoose.Schema({
-  accountName: {
-    type: String,
-    required: [true, 'Account name is required'],
-    trim: true,
-    maxlength: [100, 'Account name cannot exceed 100 characters']
-  },
-  accountNumber: {
-    type: String,
-    required: [true, 'Account number is required'],
-    trim: true,
-    validate: {
-      validator: function(v) {
-        return /^\d{4,20}$/.test(v); // 4-20 digits only
-      },
-      message: 'Account number must be 4-20 digits'
-    }
-  },
-  bankName: {
-    type: String,
-    required: [true, 'Bank name is required'],
-    trim: true,
-    maxlength: [100, 'Bank name cannot exceed 100 characters']
-  },
-  routingNumber: {
-    type: String,
-    trim: true,
-    validate: {
-      validator: function(v) {
-        return !v || /^\d{9}$/.test(v); // 9 digits or empty
-      },
-      message: 'Routing number must be exactly 9 digits'
-    }
-  },
-  balance: {
-    type: Number,
-    default: 0,
-    min: [0, 'Balance cannot be negative']
-  },
-  createdAt: {
-    type: Date,
-    default: Date.now
-  }
-});
+const { validAlias, accountAliases } = require('../utils/accountAliases');
 
-// Credit Card Schema
-const creditCardSchema = new mongoose.Schema({
-  cardNumber: {
-    type: String,
-    required: [true, 'Card number is required'],
-    trim: true,
-    validate: {
-      validator: function(v) {
-        return /^\d{13,19}$/.test(v.replace(/\s/g, '')); // 13-19 digits, spaces allowed
-      },
-      message: 'Card number must be 13-19 digits'
-    }
-  },
-  cardholderName: {
-    type: String,
-    required: [true, 'Cardholder name is required'],
-    trim: true,
-    maxlength: [100, 'Cardholder name cannot exceed 100 characters']
-  },
-  bankName: {
-    type: String,
-    required: [true, 'Bank name is required'],
-    trim: true,
-    maxlength: [100, 'Bank name cannot exceed 100 characters']
-  },
-  expiryMonth: {
-    type: String,
-    required: [true, 'Expiry month is required'],
-    validate: {
-      validator: function(v) {
-        return /^(0[1-9]|1[0-2])$/.test(v); // 01-12
-      },
-      message: 'Expiry month must be in MM format (01-12)'
-    }
-  },
-  expiryYear: {
-    type: String,
-    required: [true, 'Expiry year is required'],
-    validate: {
-      validator: function(v) {
-        const year = parseInt(v);
-        const currentYear = new Date().getFullYear();
-        return year >= currentYear && year <= currentYear + 20;
-      },
-      message: 'Expiry year must be current year or future (max 20 years)'
-    }
-  },
-  cvv: {
-    type: String,
-    required: [true, 'CVV is required'],
-    validate: {
-      validator: function(v) {
-        return /^\d{3,4}$/.test(v); // 3-4 digits
-      },
-      message: 'CVV must be 3-4 digits'
-    }
-  },
-  balance: {
-    type: Number,
-    default: 0,
-    min: [0, 'Balance cannot be negative']
-  },
-  createdAt: {
-    type: Date,
-    default: Date.now
-  }
-});
+const accountSchema = new mongoose.Schema({
+  alias: { type: String, required: true, trim: true, validate: validAlias },
+  lastFour: { type: String, match: /^\d{4}$/ },
+  balance: { type: Number, default: 0, min: 0 },
+  createdAt: { type: Date, default: Date.now }
+}, { strict: 'throw' });
 
 const userSchema = new mongoose.Schema({
   firstName: {
@@ -156,10 +51,10 @@ const userSchema = new mongoose.Schema({
     lowercase: true
   },
   // Bank Accounts Array
-  bankAccounts: [bankAccountSchema],
+  bankAccounts: [accountSchema],
   
   // Credit Cards Array
-  creditCards: [creditCardSchema],
+  creditCards: [accountSchema],
   
   emailVerificationToken: {
     type: String,
@@ -208,30 +103,16 @@ const userSchema = new mongoose.Schema({
       delete ret.loginAttempts;
       delete ret.lockUntil;
       
-      // Remove sensitive card data from response
-      if (ret.creditCards) {
-        ret.creditCards = ret.creditCards.map(card => ({
-          ...card,
-          cardNumber: '****' + card.cardNumber.slice(-4), // Mask card number
-          cvv: '***' // Mask CVV
-        }));
-      }
-      
-      // Remove sensitive account data from response
-      if (ret.bankAccounts) {
-        ret.bankAccounts = ret.bankAccounts.map(account => ({
-          ...account,
-          accountNumber: '****' + account.accountNumber.slice(-4) // Mask account number
-        }));
-      }
-      
       return ret;
     }
   }
 });
 
-// Indexes for better performance
-userSchema.index({ email: 1 });
+// Strip obsolete identifiers before constructing subdocuments.
+userSchema.pre('init', function(raw) {
+  Object.assign(raw, accountAliases(raw));
+});
+
 userSchema.index({ emailVerificationToken: 1 });
 userSchema.index({ passwordResetToken: 1 });
 userSchema.index({ 'bankAccounts._id': 1 });

@@ -5,7 +5,6 @@ const { ObjectId } = require("mongodb");
 
 // Helper function to find account by ID and get details
 const findAccountById = async (user, accountId, accountType) => {
-  console.log("testing", user, accountId, accountType);
   if (accountType === "bankAccount") {
     const bankAccount = user.bankAccounts.find(
       (acc) => acc._id.toString() === accountId.toString()
@@ -217,7 +216,7 @@ const createTransaction = async (req, res) => {
       newBalance: newBalance,
     });
   } catch (error) {
-    console.error("Create transaction error:", error);
+    console.error("Create transaction error:", error.name);
     res.status(500).json({
       success: false,
       message: "Error creating transaction",
@@ -269,7 +268,6 @@ const getAllTransactions = async (req, res) => {
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
     const sortOptions = { [sortBy]: sortOrder === "desc" ? -1 : 1 };
-    console.log("filters" + filter);
     const transactions = await Transaction.find(filter)
       .sort(sortOptions)
       .skip(skip)
@@ -312,7 +310,7 @@ const getAllTransactions = async (req, res) => {
       summary: summaryData,
     });
   } catch (error) {
-    console.error("Get transactions error:", error);
+    console.error("Get transactions error:", error.name);
     res.status(500).json({
       success: false,
       message: "Error fetching transactions",
@@ -331,7 +329,7 @@ const getTransactionAll = async (req, res) => {
       transactions,
     });
   } catch (error) {
-    console.error("Get transactions error:", error);
+    console.error("Get transactions error:", error.name);
     res.status(500).json({
       success: false,
       message: "Error fetching transactions",
@@ -362,7 +360,7 @@ const getTransaction = async (req, res) => {
       transaction,
     });
   } catch (error) {
-    console.error("Get transaction error:", error);
+    console.error("Get transaction error:", error.name);
     res.status(500).json({
       success: false,
       message: "Error fetching transaction",
@@ -397,7 +395,6 @@ const updateTransaction = async (req, res) => {
     }
 
     // Get current account details
-    console.log("before finding", existingTransaction);
     const currentAccountDetails = await findAccountById(
       user,
       existingTransaction.accountId.toString(),
@@ -496,7 +493,7 @@ const updateTransaction = async (req, res) => {
       newBalance: newBalance,
     });
   } catch (error) {
-    console.error("Update transaction error:", error);
+    console.error("Update transaction error:", error.name);
     res.status(500).json({
       success: false,
       message: "Error updating transaction",
@@ -509,12 +506,10 @@ const updateTransaction = async (req, res) => {
 const deleteTransaction = async (req, res) => {
   try {
     const { id } = req.params;
-    console.log("Transaction ID:", id);
     const userId = req.user._id;
 
     // Find transaction
     const transaction = await Transaction.findOne({ _id: id });
-    console.log("Transaction found:", transaction);
     if (!transaction) {
       return res.status(404).json({
         success: false,
@@ -533,11 +528,6 @@ const deleteTransaction = async (req, res) => {
 
     // Get account details
 
-    console.log(
-      "before passing params",
-      transaction.accountId,
-      transaction.accountType
-    );
     const accountDetails = await findAccountById(
       user,
       transaction.accountId,
@@ -584,7 +574,7 @@ const deleteTransaction = async (req, res) => {
       newBalance: newBalance,
     });
   } catch (error) {
-    console.error("Delete transaction error:", error);
+    console.error("Delete transaction error:", error.name);
     res.status(500).json({
       success: false,
       message: "Error deleting transaction",
@@ -696,7 +686,7 @@ const getTransactionAnalytics = async (req, res) => {
       dateRange: { startDate, endDate },
     });
   } catch (error) {
-    console.error("Get analytics error:", error);
+    console.error("Get analytics error:", error.name);
     res.status(500).json({
       success: false,
       message: "Error fetching analytics",

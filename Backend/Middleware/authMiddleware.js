@@ -7,13 +7,10 @@ const protect = async (req, res, next) => {
   try {
     let token;
 
-    // Debug: Log all cookies
-    console.log("All cookies:", req.cookies);
 
     // Check for token in httpOnly cookie first
     if (req.cookies && req.cookies.token) {
       token = req.cookies.token;
-      console.log("Token found in cookie:", token ? "Yes" : "No");
     }
     // Fallback to Authorization header if no cookie
     else if (
@@ -21,12 +18,10 @@ const protect = async (req, res, next) => {
       req.headers.authorization.startsWith("Bearer")
     ) {
       token = req.headers.authorization.split(" ")[1];
-      console.log("Token found in header:", token ? "Yes" : "No");
     }
 
     // Make sure token exists
     if (!token) {
-      console.log("No token found");
       return res.status(401).json({
         success: false,
         message: "Not authorized to access this route - no token provided",
@@ -36,37 +31,33 @@ const protect = async (req, res, next) => {
     try {
       // Verify token
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      console.log("Token decoded successfully:", decoded);
 
       // Get user from token - handle both _id and id
       const userId = decoded.id || decoded._id;
-      console.log("Looking for user with ID:", userId);
 
       const user = await User.findById(userId);
 
       if (!user) {
-        console.log("User not found with ID:", userId);
         return res.status(401).json({
           success: false,
           message: "Not authorized, user not found",
         });
       }
 
-      console.log("User found:", user._id);
 
       // Set user in request object
       req.user = user;
 
       next();
     } catch (jwtError) {
-      console.error("JWT verification error:", jwtError);
+      console.error("JWT verification error:", jwtError.name);
       return res.status(401).json({
         success: false,
         message: "Not authorized, token failed",
       });
     }
   } catch (error) {
-    console.error("Auth middleware error:", error);
+    console.error("Auth middleware error:", error.name);
     res.status(500).json({
       success: false,
       message: "Server error in authentication",
@@ -114,13 +105,12 @@ const optionalAuth = async (req, res, next) => {
         }
       } catch (error) {
         // Token invalid, but we continue without user
-        console.log("Optional auth failed:", error.message);
       }
     }
 
     next();
   } catch (error) {
-    console.error("Optional auth middleware error:", error);
+    console.error("Optional auth middleware error:", error.name);
     next();
   }
 };

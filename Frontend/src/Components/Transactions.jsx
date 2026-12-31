@@ -156,7 +156,7 @@ const Transactions = () => {
     if (user?.bankAccounts?.length > 0) {
       user.bankAccounts.forEach((account) => {
         options.push({
-          label: `${account.bankName} - ${account.accountName}`,
+          label: account.alias + (account.lastFour ? " •••• " + account.lastFour : ""),
           value: account._id,
           accountType: "bankAccount",
         });
@@ -167,7 +167,7 @@ const Transactions = () => {
     if (user?.creditCards?.length > 0) {
       user.creditCards.forEach((card) => {
         options.push({
-          label: `${card.cardName || card.bankName} - Credit Card`,
+          label: card.alias + (card.lastFour ? " •••• " + card.lastFour : "") + " - Credit Card",
           value: card._id,
           accountType: "creditCard",
         });

@@ -14,10 +14,18 @@ const {
 } = require('../Controllers/userController');
 const { protect } = require('../Middleware/authMiddleware');
 
+const { validateProfile } = require('../utils/accountAliases');
 const router = express.Router();
 
 // Validation rules
+const registrationFields = new Set(['firstName', 'lastName', 'email', 'password', 'currency']);
 const registerValidation = [
+  (req, res, next) => {
+    if (!req.body || Object.keys(req.body).some(key => !registrationFields.has(key))) {
+      return res.status(400).json({ success: false, message: 'Unexpected registration fields' });
+    }
+    next();
+  },
   body('firstName')
     .trim()
     .isLength({ min: 2, max: 50 })
@@ -74,105 +82,6 @@ const updateUserValidation = [
     .isIn(['usd', 'eur', 'gbp', 'jpy', 'cad', 'aud', 'chf', 'cny', 'inr', 'sgd'])
     .withMessage('Invalid currency. Supported currencies: usd, eur, gbp, jpy, cad, aud, chf, cny, inr, sgd'),
 
-  // Bank account operations
-  body('bankAccountAction')
-    .optional()
-    .isIn(['add', 'update', 'delete'])
-    .withMessage('Bank account action must be add, update, or delete'),
-    
-  body('bankAccountId')
-    .optional()
-    .isMongoId()
-    .withMessage('Invalid bank account ID'),
-    
-  body('bankAccountData.accountName')
-    .optional()
-    .trim()
-    .isLength({ min: 1, max: 100 })
-    .withMessage('Account name must be between 1 and 100 characters'),
-    
-  body('bankAccountData.accountNumber')
-    .optional()
-    .trim()
-    .matches(/^\d{4,20}$/)
-    .withMessage('Account number must be 4-20 digits'),
-    
-  body('bankAccountData.bankName')
-    .optional()
-    .trim()
-    .isLength({ min: 1, max: 100 })
-    .withMessage('Bank name must be between 1 and 100 characters'),
-    
-  body('bankAccountData.routingNumber')
-    .optional()
-    .trim()
-    .matches(/^\d{9}$/)
-    .withMessage('Routing number must be exactly 9 digits'),
-    
-  body('bankAccountData.balance')
-    .optional()
-    .isNumeric()
-    .custom((value) => {
-      if (value < 0) {
-        throw new Error('Balance cannot be negative');
-      }
-      return true;
-    }),
-
-  // Credit card operations
-  body('creditCardAction')
-    .optional()
-    .isIn(['add', 'update', 'delete'])
-    .withMessage('Credit card action must be add, update, or delete'),
-    
-  body('creditCardId')
-    .optional()
-    .isMongoId()
-    .withMessage('Invalid credit card ID'),
-    
-  body('creditCardData.cardNumber')
-    .optional()
-    .trim()
-    .matches(/^\d{13,19}$/)
-    .withMessage('Card number must be 13-19 digits'),
-    
-  body('creditCardData.cardholderName')
-    .optional()
-    .trim()
-    .isLength({ min: 1, max: 100 })
-    .withMessage('Cardholder name must be between 1 and 100 characters'),
-    
-  body('creditCardData.expiryMonth')
-    .optional()
-    .matches(/^(0[1-9]|1[0-2])$/)
-    .withMessage('Expiry month must be in MM format (01-12)'),
-    
-  body('creditCardData.expiryYear')
-    .optional()
-    .isNumeric()
-    .custom((value) => {
-      const year = parseInt(value);
-      const currentYear = new Date().getFullYear();
-      if (year < currentYear || year > currentYear + 20) {
-        throw new Error('Expiry year must be current year or future (max 20 years)');
-      }
-      return true;
-    }),
-    
-  body('creditCardData.cvv')
-    .optional()
-    .matches(/^\d{3,4}$/)
-    .withMessage('CVV must be 3-4 digits'),
-    
-  body('creditCardData.balance')
-    .optional()
-    .isNumeric()
-    .custom((value) => {
-      if (value < 0) {
-        throw new Error('Balance cannot be negative');
-      }
-      return true;
-    })
 ];
 
 const forgotPasswordValidation = [
@@ -199,7 +108,7 @@ router.post('/register', authLimiter, registerValidation, register);
 router.post('/login', loginLimiter, loginValidation, login);
 router.post('/logout', logout);
 router.get('/me', protect, getCurrentUser);
-router.put('/update-profile', protect, updateUserValidation, updateUserData);
+router.put('/update-profile', protect, validateProfile, updateUserValidation, updateUserData);
 router.post('/forgot-password', authLimiter, forgotPasswordValidation, forgotPassword);
 router.post('/reset-password', authLimiter, resetPasswordValidation, resetPassword);
 

@@ -130,6 +130,49 @@ const getCurrencyIcon2 = (currencyValue) => {
   return option?.icon || null; // return null if not found
 };
 
+function accountPayload({ _id, alias, lastFour, balance }) {
+  return {
+    _id: _id?.startsWith("draft-") ? undefined : _id,
+    alias,
+    lastFour: lastFour || undefined,
+    balance,
+  };
+}
+
+function AliasForm({ type, onAdd }) {
+  const [alias, setAlias] = useState("");
+  const [lastFour, setLastFour] = useState("");
+  const validName = alias.trim() && alias.replace(/[^\p{N}]/gu, "").length <= 4;
+
+  return (
+    <form className="mt-6 border rounded-lg p-6 space-y-4" autoComplete="off"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (validName) onAdd({
+          _id: "draft-" + crypto.randomUUID(), alias: alias.trim(), lastFour, balance: 0
+        });
+      }}>
+      <p>Use a nickname. Never enter a full number or security code.</p>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <label>{type} nickname
+          <input required maxLength={100} value={alias}
+            onChange={(event) => setAlias(event.target.value)}
+            className="block w-full mt-2 border rounded-md p-2" />
+        </label>
+        <label>Last four digits (optional)
+          <input inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
+            value={lastFour} onChange={(event) => setLastFour(event.target.value)}
+            className="block w-full mt-2 border rounded-md p-2" />
+        </label>
+      </div>
+      {alias && !validName && <p role="alert">Choose a nickname with at most four digits.</p>}
+      <button disabled={!validName} className="bg-blue-600 text-white rounded-md px-4 py-2 disabled:opacity-50">
+        Add {type}
+      </button>
+    </form>
+  );
+}
+
 export default function Profile() {
   const { data: user, isLoading: loadingUser } = useGetCurrentUserQuery();
   const [updateProfile, { isLoading: updating }] =
@@ -139,41 +182,32 @@ export default function Profile() {
   const navigate = useNavigate();
   const currency = useSelector((state) => state.auth.user.currency);
 
+  const [saveError, setSaveError] = useState("");
   const handleSave = async () => {
+    setSaveError("");
     const payload = {
       ...formData,
-      bankAccounts: accounts.map((acc) => ({
-        accountName: acc.accountName,
-        accountNumber: acc.accountNumber,
-        bankName: acc.bankName,
-        routingNumber: acc.routingNumber || "",
-        balance: acc.balance || 0,
-      })),
-      creditCards: creditCards.map((card) => ({
-        cardNumber: card.cardNumber,
-        cardholderName: card.cardholderName,
-        bankName: card.bankName,
-        expiryMonth: card.expiryMonth,
-        expiryYear: card.expiryYear,
-        cvv: card.cvv,
-        balance: card.balance || 0,
-      })),
+      bankAccounts: accounts.map(accountPayload),
+      creditCards: creditCards.map(accountPayload),
     };
 
     try {
-      await updateProfile(payload).unwrap();
+      const result = await updateProfile(payload).unwrap();
+      setAccounts(result.user.bankAccounts);
+      setCreditCards(result.user.creditCards);
       setOriginalData(formData);
       setIsEditing(false);
-      setEditingBalanceId(null);
-      setBalanceInputValues({});
-    } catch (err) {
-      console.error("Update failed:", err);
+      setAddCardModal(false);
+      setAddAccountModal(false);
+      cancelBalanceEdit();
+    } catch {
+      setSaveError("Unable to save changes. Check the account nicknames and last four digits.");
     }
   };
   useEffect(() => {
     if (user?.user) {
       const { firstName, lastName, currency } = user.user;
-      const fallbackCurrency = currency || "USD - US Dollar";
+      const fallbackCurrency = currency || "usd";
       setFormData({ firstName, lastName, currency: fallbackCurrency });
       setOriginalData({ firstName, lastName, currency: fallbackCurrency });
       const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(
@@ -204,40 +238,6 @@ export default function Profile() {
   const [editingBalanceType, setEditingBalanceType] = useState(null);
   const [balanceInputValue, setBalanceInputValue] = useState("");
 
-  // Form states for adding accounts and cards
-  const [newAccount, setNewAccount] = useState({
-    accountName: "",
-    accountNumber: "",
-    bankName: "",
-    routingNumber: "",
-  });
-
-  const [newCard, setNewCard] = useState({
-    cardNumber: "",
-    expiryMonth: "",
-    expiryYear: "",
-    bankName: "",
-    cvv: "",
-    cardholderName: "",
-  });
-
-  useEffect(() => {
-    if (user?.user) {
-      const { firstName, lastName, currency } = user.user;
-      const fallbackCurrency = currency || "usd";
-      setFormData({ firstName, lastName, currency: fallbackCurrency });
-      setOriginalData({ firstName, lastName, currency: fallbackCurrency });
-
-      const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-        `${firstName} ${lastName}`
-      )}&background=000000&color=ffffff&size=160`;
-      setCurrentProfilePic(avatarUrl);
-
-      setAccounts(user.user.bankAccounts || []);
-      setCreditCards(user.user.creditCards || []);
-    }
-  }, []);
-
   // Calculate total balance from all accounts and cards
   const getTotalBalance = () => {
     const accountsTotal = accounts.reduce(
@@ -258,30 +258,15 @@ export default function Profile() {
 
   const handleCancel = () => {
     setFormData(originalData);
+    setAccounts(user.user.bankAccounts || []);
+    setCreditCards(user.user.creditCards || []);
+    setAddCardModal(false);
+    setAddAccountModal(false);
     setIsEditing(false);
     // Reset balance editing state
     setEditingBalanceId(null);
     setEditingBalanceType(null);
     setBalanceInputValue("");
-  };
-
-  // Account Management Functions
-  const handleAddAccount = () => {
-    if (
-      newAccount.accountName &&
-      newAccount.accountNumber &&
-      newAccount.bankName
-    ) {
-      const accountWithBalance = { ...newAccount, id: Date.now(), balance: 0 };
-      setAccounts([...accounts, accountWithBalance]);
-      setNewAccount({
-        accountName: "",
-        accountNumber: "",
-        bankName: "",
-        routingNumber: "",
-      });
-    }
-    setAddAccountModal(false);
   };
 
   const handleRemoveAccount = (_id) => {
@@ -291,28 +276,6 @@ export default function Profile() {
       setEditingBalanceId(null);
       setEditingBalanceType(null);
       setBalanceInputValue("");
-    }
-  };
-
-  const handleAddCard = () => {
-    if (
-      newCard.cardNumber &&
-      newCard.expiryMonth &&
-      newCard.expiryYear &&
-      newCard.cvv &&
-      newCard.cardholderName &&
-      newCard.bankName
-    ) {
-      const cardWithBalance = { ...newCard, id: Date.now(), balance: 0 };
-      setCreditCards([...creditCards, cardWithBalance]);
-      setNewCard({
-        cardNumber: "",
-        expiryMonth: "",
-        expiryYear: "",
-        cvv: "",
-        cardholderName: "",
-      });
-      setAddCardModal(false);
     }
   };
 
@@ -407,12 +370,12 @@ export default function Profile() {
     <div className="w-full mx-auto bg-transparent p-4 lg:px-10 py-4 space-y-6">
       <div className="w-full flex justify-between mb-8">
         <div>
-          <div class="relative inline-block pb-1">
+          <div className="relative inline-block pb-1">
             <h1 className="text-3xl font-bold">Profile Settings</h1>
 
-            <span class="absolute bottom-[-2px] left-0 w-1/2 h-[4px] bg-blue-600"></span>
+            <span className="absolute bottom-[-2px] left-0 w-1/2 h-[4px] bg-blue-600"></span>
 
-            <span class="absolute bottom-0 left-1/2 translate-x-full translate-y-1/2 w-2 h-2 bg-blue-600 rounded-full"></span>
+            <span className="absolute bottom-0 left-1/2 translate-x-full translate-y-1/2 w-2 h-2 bg-blue-600 rounded-full"></span>
           </div>
 
           <p className="text-gray-600 mt-3">
@@ -554,11 +517,8 @@ export default function Profile() {
               >
                 <div className="flex justify-between items-start mb-4">
                   <div className="flex-1">
-                    <h3 className="font-medium">{account.accountName}</h3>
-                    <p className="text-sm text-gray-600">{account.bankName}</p>
-                    <p className="text-sm text-gray-500">
-                      ****{account.accountNumber.slice(-4)}
-                    </p>
+                    <h3 className="font-medium">{account.alias}</h3>
+                    {account.lastFour && <p className="text-sm text-gray-600">•••• {account.lastFour}</p>}
                     <p className="text-lg font-semibold text-green-600 mt-2 flex flex-row justify-start items-center">
                       Balance: {getCurrencyIcon2(currency)}
                       {(account.balance || 0).toFixed(2)}
@@ -626,89 +586,11 @@ export default function Profile() {
             ))}
           </div>
 
-          {/* Add Account Form */}
-          {addAccountModal && (
-            <div className="mt-6 border border-gray-200 rounded-lg p-6">
-              <h3 className="text-lg font-medium mb-4">Add New Account</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Account Name
-                  </label>
-                  <input
-                    type="text"
-                    value={newAccount.accountName}
-                    onChange={(e) =>
-                      setNewAccount({
-                        ...newAccount,
-                        accountName: e.target.value,
-                      })
-                    }
-                    placeholder="My Checking Account"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 mt-2"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Bank Name
-                  </label>
-                  <input
-                    type="text"
-                    value={newAccount.bankName}
-                    onChange={(e) =>
-                      setNewAccount({
-                        ...newAccount,
-                        bankName: e.target.value,
-                      })
-                    }
-                    placeholder="Bank of America"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 mt-2"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Account Number
-                  </label>
-                  <input
-                    type="text"
-                    value={newAccount.accountNumber}
-                    onChange={(e) =>
-                      setNewAccount({
-                        ...newAccount,
-                        accountNumber: e.target.value,
-                      })
-                    }
-                    placeholder="1234567890"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 mt-2"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Routing Number
-                  </label>
-                  <input
-                    type="text"
-                    value={newAccount.routingNumber}
-                    onChange={(e) =>
-                      setNewAccount({
-                        ...newAccount,
-                        routingNumber: e.target.value,
-                      })
-                    }
-                    placeholder="021000021"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 mt-2"
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end mt-4">
-                <button
-                  onClick={handleAddAccount}
-                  className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 bg-blue-500 text-white hover:bg-blue-600"
-                >
-                  Add Account
-                </button>
-              </div>
-            </div>
+          {isEditing && addAccountModal && (
+            <AliasForm type="Account" onAdd={(account) => {
+              setAccounts([...accounts, account]);
+              setAddAccountModal(false);
+            }} />
           )}
         </div>
 
@@ -739,13 +621,8 @@ export default function Profile() {
               >
                 <div className="flex justify-between items-start mb-4">
                   <div className="flex-1">
-                    <h3 className="font-medium">{card.cardholderName}</h3>
-                    <p className="text-sm text-gray-600">
-                      ****{card.cardNumber.slice(-4)}
-                    </p>
-                    <p className="text-sm text-gray-500">
-                      Expires {card.expiryMonth}/{card.expiryYear}
-                    </p>
+                    <h3 className="font-medium">{card.alias}</h3>
+                    {card.lastFour && <p className="text-sm text-gray-600">•••• {card.lastFour}</p>}
                     <p className="text-lg font-semibold text-green-600 mt-2 flex flex-row items-center justify-start">
                       Balance: {getCurrencyIcon2(currency)}
                       {(card.balance || 0).toFixed(2)}
@@ -811,117 +688,15 @@ export default function Profile() {
             ))}
           </div>
 
-          {/* Add Credit Card Form */}
-          {addCardModal && (
-            <div className="mt-6 border border-gray-200 rounded-lg p-6">
-              <h3 className="text-lg font-medium mb-4">Add New Credit Card</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="">
-                  <div>
-                    <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                      Cardholder Name
-                    </label>
-                    <input
-                      type="text"
-                      value={newCard.cardholderName}
-                      onChange={(e) =>
-                        setNewCard({
-                          ...newCard,
-                          cardholderName: e.target.value,
-                        })
-                      }
-                      placeholder="John Doe"
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 mt-2"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Bank Name
-                  </label>
-                  <input
-                    type="text"
-                    value={newCard.bankName}
-                    onChange={(e) =>
-                      setNewCard({
-                        ...newCard,
-                        bankName: e.target.value,
-                      })
-                    }
-                    placeholder="Bank of America"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 mt-2"
-                  />
-                </div>
-                <div className="">
-                  <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Card Number
-                  </label>
-                  <input
-                    type="text"
-                    value={newCard.cardNumber}
-                    onChange={(e) =>
-                      setNewCard({ ...newCard, cardNumber: e.target.value })
-                    }
-                    placeholder="1234 5678 9012 3456"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 mt-2"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Expiry Month
-                  </label>
-                  <input
-                    type="text"
-                    value={newCard.expiryMonth}
-                    onChange={(e) =>
-                      setNewCard({ ...newCard, expiryMonth: e.target.value })
-                    }
-                    placeholder="12"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 mt-2"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Expiry Year
-                  </label>
-                  <input
-                    type="text"
-                    value={newCard.expiryYear}
-                    onChange={(e) =>
-                      setNewCard({ ...newCard, expiryYear: e.target.value })
-                    }
-                    placeholder="2025"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 mt-2"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    CVV
-                  </label>
-                  <input
-                    type="text"
-                    value={newCard.cvv}
-                    onChange={(e) =>
-                      setNewCard({ ...newCard, cvv: e.target.value })
-                    }
-                    placeholder="123"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 mt-2"
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end mt-4">
-                <button
-                  onClick={handleAddCard}
-                  className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 bg-blue-500 text-white hover:bg-blue-600"
-                >
-                  Add Card
-                </button>
-              </div>
-            </div>
+          {isEditing && addCardModal && (
+            <AliasForm type="Card" onAdd={(card) => {
+              setCreditCards([...creditCards, card]);
+              setAddCardModal(false);
+            }} />
           )}
         </div>
 
-        {/* Action Buttons */}
+        {saveError && <p role="alert">{saveError}</p>}
         <div className="flex justify-end space-x-4 pt-6">
           {isEditing && (
             <>
@@ -933,6 +708,7 @@ export default function Profile() {
               </button>
               <button
                 className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 bg-black text-white hover:bg-gray-800"
+                disabled={updating || loadingUser}
                 onClick={handleSave}
               >
                 Save Changes

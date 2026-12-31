@@ -78,7 +78,7 @@ const register = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Validation failed',
-        errors: errors.array()
+        errors: errors.array().map(({ path, msg }) => ({ path, msg }))
       });
     }
 
@@ -117,7 +117,7 @@ const register = async (req, res) => {
 
     sendTokenResponse(user, 201, res);
   } catch (error) {
-    console.error('Registration error:', error);
+    console.error('Registration error:', error.name);
     res.status(500).json({
       success: false,
       message: 'Server error during registration'
@@ -136,7 +136,7 @@ const login = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Validation failed',
-        errors: errors.array()
+        errors: errors.array().map(({ path, msg }) => ({ path, msg }))
       });
     }
 
@@ -177,7 +177,7 @@ const login = async (req, res) => {
 
     sendTokenResponse(user, 200, res);
   } catch (error) {
-    console.error('Login error:', error);
+    console.error('Login error:', error.name);
     res.status(500).json({
       success: false,
       message: 'Server error during login'
@@ -207,44 +207,10 @@ const logout = (req, res) => {
 // @access  Private
 const getCurrentUser = async (req, res) => {
   try {
-    // Debug: Log what we have in req.user
-    console.log('req.user:', req.user);
-    console.log('req.user type:', typeof req.user);
-
-    // Check if req.user exists
-    if (!req.user) {
-      console.log('req.user is undefined - middleware issue');
-      return res.status(401).json({
-        success: false,
-        message: 'User not authenticated - middleware did not set user'
-      });
-    }
-
-    // Get user ID from req.user (could be _id or id)
-    const userId = req.user._id || req.user.id;
-    console.log('User ID from req.user:', userId);
-
-    if (!userId) {
-      console.log('No user ID found in req.user');
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid user data'
-      });
-    }
-
-    // Otherwise, fetch fresh user data from database
-    console.log('Fetching fresh user data from database');
-    const user = await User.findById(userId);
-    
+    const user = req.user;
     if (!user) {
-      console.log('User not found in database with ID:', userId);
-      return res.status(404).json({
-        success: false,
-        message: 'User not found'
-      });
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
     }
-
-    console.log('Successfully found user:', user._id);
 
     res.status(200).json({
       success: true,
@@ -265,7 +231,7 @@ const getCurrentUser = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Get current user error:', error);
+    console.error('Get current user error:', error.name);
     res.status(500).json({
       success: false,
       message: 'Server error'
@@ -286,7 +252,7 @@ const updateUserData = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Validation failed',
-        errors: errors.array()
+        errors: errors.array().map(({ path, msg }) => ({ path, msg }))
       });
     }
 
@@ -305,6 +271,18 @@ const updateUserData = async (req, res) => {
         success: false,
         message: 'User not found'
       });
+    }
+
+    // The server assigns IDs to new accounts. Existing IDs must belong to this user.
+    for (const [key, entries] of Object.entries({ bankAccounts, creditCards })) {
+      const seen = new Set();
+      for (const { _id } of entries || []) {
+        if (!_id) continue;
+        if (!user[key].id(_id) || seen.has(_id.toLowerCase())) {
+          return res.status(400).json({ success: false, message: 'Invalid account reference' });
+        }
+        seen.add(_id.toLowerCase());
+      }
     }
 
     // Update profile fields
@@ -353,7 +331,7 @@ const updateUserData = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Update user data error:', error);
+    console.error('Update user data error:', error.name);
     res.status(500).json({
       success: false,
       message: 'Server error during profile update'
@@ -373,7 +351,7 @@ const forgotPassword = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Validation failed',
-        errors: errors.array()
+        errors: errors.array().map(({ path, msg }) => ({ path, msg }))
       });
     }
 
@@ -405,7 +383,7 @@ const forgotPassword = async (req, res) => {
       message: 'Password reset email sent'
     });
   } catch (error) {
-    console.error('Forgot password error:', error);
+    console.error('Forgot password error:', error.name);
     res.status(500).json({
       success: false,
       message: 'Server error'
@@ -424,7 +402,7 @@ const resetPassword = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Validation failed',
-        errors: errors.array()
+        errors: errors.array().map(({ path, msg }) => ({ path, msg }))
       });
     }
 
@@ -450,7 +428,7 @@ const resetPassword = async (req, res) => {
 
     sendTokenResponse(user, 200, res);
   } catch (error) {
-    console.error('Reset password error:', error);
+    console.error('Reset password error:', error.name);
     res.status(500).json({
       success: false,
       message: 'Server error'
