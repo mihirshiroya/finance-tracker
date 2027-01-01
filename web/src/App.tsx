@@ -1,3 +1,4 @@
+import Bills from './Bills'
 import Migration from './Migration'
 import { Accounts, Ledger } from './Ledger'
 import { useEffect, useState } from 'react'
@@ -110,6 +111,7 @@ export default function App() {
         </header>
         <Routes>
           <Route path="/" element={<Ledger timeZone={me.timeZone} overview />} />
+          <Route path="/bills" element={<Bills timeZone={me.timeZone} />} />
           <Route path="/accounts" element={<Accounts />} />
           <Route path="/transactions" element={<Ledger timeZone={me.timeZone} />} />
           <Route path="/more" element={
@@ -118,7 +120,7 @@ export default function App() {
             </section>
           } />
           <Route path="/settings" element={<Profile me={me} refresh={refetch} onExit={clearSession} />} />
-          {pages.filter(page => !['/', '/more', '/settings', '/accounts', '/transactions'].includes(page.path)).map(({ path, Icon, title }) =>
+          {pages.filter(page => !['/', '/more', '/settings', '/accounts', '/transactions', '/bills'].includes(page.path)).map(({ path, Icon, title }) =>
             <Route key={path} path={path} element={
               <section className="empty">
                 <Icon /><h2>{title} will be available in a later update.</h2>

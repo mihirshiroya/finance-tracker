@@ -141,6 +141,55 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.confirmation,
       }),
     }),
+    getSchedules: build.query<GetSchedulesApiResponse, GetSchedulesApiArg>({
+      query: () => ({ url: `/api/v1/schedules` }),
+    }),
+    createSchedule: build.mutation<
+      CreateScheduleApiResponse,
+      CreateScheduleApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v1/schedules`,
+        method: "POST",
+        body: queryArg.terms,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
+      }),
+    }),
+    editSchedule: build.mutation<EditScheduleApiResponse, EditScheduleApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v1/schedules/${queryArg.id}`,
+        method: "PUT",
+        body: queryArg.editSchedule,
+      }),
+    }),
+    previewSchedule: build.mutation<
+      PreviewScheduleApiResponse,
+      PreviewScheduleApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v1/schedules/preview`,
+        method: "POST",
+        body: queryArg.preview,
+      }),
+    }),
+    getOccurrences: build.query<
+      GetOccurrencesApiResponse,
+      GetOccurrencesApiArg
+    >({
+      query: () => ({ url: `/api/v1/occurrences` }),
+    }),
+    editOccurrence: build.mutation<
+      EditOccurrenceApiResponse,
+      EditOccurrenceApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v1/occurrences/${queryArg.id}`,
+        method: "PUT",
+        body: queryArg.exceptionInput,
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -258,6 +307,29 @@ export type ConfirmImportApiResponse = unknown;
 export type ConfirmImportApiArg = {
   confirmation: Confirmation;
 };
+export type GetSchedulesApiResponse = /** status 200 Success */ Schedule[];
+export type GetSchedulesApiArg = void;
+export type CreateScheduleApiResponse = /** status 200 Success */ Schedule;
+export type CreateScheduleApiArg = {
+  "Idempotency-Key": string;
+  terms: Terms;
+};
+export type EditScheduleApiResponse = /** status 200 Success */ Schedule;
+export type EditScheduleApiArg = {
+  id: string;
+  editSchedule: EditSchedule;
+};
+export type PreviewScheduleApiResponse = /** status 200 Success */ string[];
+export type PreviewScheduleApiArg = {
+  preview: Preview;
+};
+export type GetOccurrencesApiResponse = /** status 200 Success */ Occurrence[];
+export type GetOccurrencesApiArg = void;
+export type EditOccurrenceApiResponse = /** status 200 Success */ Occurrence;
+export type EditOccurrenceApiArg = {
+  id: string;
+  exceptionInput: ExceptionInput;
+};
 export type Account = {
   id: string;
   currency: string;
@@ -331,6 +403,62 @@ export type Confirmation = {
   currency: string;
   accounts: ConfirmedAccount[];
 };
+export type Schedule = {
+  name: string;
+  accountId: string;
+  categoryId: string;
+  amount: string;
+  anchor: string;
+  frequency: "ONCE" | "WEEKLY" | "FORTNIGHTLY" | "MONTHLY" | "YEARLY";
+  tentative: boolean;
+  id: string;
+  version: number;
+  paused: boolean;
+};
+export type Terms = {
+  name: string;
+  accountId: string;
+  categoryId: string;
+  amount: string;
+  anchor: string;
+  frequency: "ONCE" | "WEEKLY" | "FORTNIGHTLY" | "MONTHLY" | "YEARLY";
+  tentative: boolean;
+};
+export type EditSchedule = {
+  name: string;
+  accountId: string;
+  categoryId: string;
+  amount: string;
+  anchor: string;
+  frequency: "ONCE" | "WEEKLY" | "FORTNIGHTLY" | "MONTHLY" | "YEARLY";
+  tentative: boolean;
+  version: number;
+  paused: boolean;
+};
+export type Preview = {
+  anchor: string;
+  frequency: "ONCE" | "WEEKLY" | "FORTNIGHTLY" | "MONTHLY" | "YEARLY";
+};
+export type Occurrence = {
+  id: string;
+  scheduleId: string;
+  accountId: string;
+  categoryId: string;
+  name: string;
+  amount: string;
+  originalDate: string;
+  dueDate: string;
+  tentative: boolean;
+  state: "OPEN" | "SKIPPED" | "PAID";
+  version: number;
+  transactionId?: string;
+};
+export type ExceptionInput = {
+  version: number;
+  dueDate: string;
+  amount: string;
+  skip: boolean;
+};
 export const {
   useGetStatusQuery,
   useGetCsrfQuery,
@@ -355,4 +483,10 @@ export const {
   useDeleteEntryMutation,
   useReviewQuery,
   useConfirmImportMutation,
+  useGetSchedulesQuery,
+  useCreateScheduleMutation,
+  useEditScheduleMutation,
+  usePreviewScheduleMutation,
+  useGetOccurrencesQuery,
+  useEditOccurrenceMutation,
 } = injectedRtkApi;

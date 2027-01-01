@@ -423,6 +423,113 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Confirmation'
+  /api/v1/schedules:
+    get:
+      operationId: getSchedules
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Schedule'
+    post:
+      operationId: createSchedule
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Terms'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+  /api/v1/schedules/{id}:
+    put:
+      operationId: editSchedule
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditSchedule'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/v1/schedules/preview:
+    post:
+      operationId: previewSchedule
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Preview'
+  /api/v1/occurrences:
+    get:
+      operationId: getOccurrences
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Occurrence'
+  /api/v1/occurrences/{id}:
+    put:
+      operationId: editOccurrence
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Occurrence'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExceptionInput'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
 components:
   securitySchemes:
     session:
@@ -658,5 +765,188 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ConfirmedAccount'
+    Terms:
+      type: object
+      required:
+      - name
+      - accountId
+      - categoryId
+      - amount
+      - anchor
+      - frequency
+      - tentative
+      properties:
+        name:
+          type: string
+        accountId:
+          type: string
+        categoryId:
+          type: string
+        amount:
+          type: string
+        anchor:
+          type: string
+        frequency:
+          type: string
+          enum:
+          - ONCE
+          - WEEKLY
+          - FORTNIGHTLY
+          - MONTHLY
+          - YEARLY
+        tentative:
+          type: boolean
+    Schedule:
+      type: object
+      required:
+      - name
+      - accountId
+      - categoryId
+      - amount
+      - anchor
+      - frequency
+      - tentative
+      - id
+      - version
+      - paused
+      properties:
+        name:
+          type: string
+        accountId:
+          type: string
+        categoryId:
+          type: string
+        amount:
+          type: string
+        anchor:
+          type: string
+        frequency:
+          type: string
+          enum:
+          - ONCE
+          - WEEKLY
+          - FORTNIGHTLY
+          - MONTHLY
+          - YEARLY
+        tentative:
+          type: boolean
+        id:
+          type: string
+        version:
+          type: integer
+        paused:
+          type: boolean
+    EditSchedule:
+      type: object
+      required:
+      - name
+      - accountId
+      - categoryId
+      - amount
+      - anchor
+      - frequency
+      - tentative
+      - version
+      - paused
+      properties:
+        name:
+          type: string
+        accountId:
+          type: string
+        categoryId:
+          type: string
+        amount:
+          type: string
+        anchor:
+          type: string
+        frequency:
+          type: string
+          enum:
+          - ONCE
+          - WEEKLY
+          - FORTNIGHTLY
+          - MONTHLY
+          - YEARLY
+        tentative:
+          type: boolean
+        version:
+          type: integer
+        paused:
+          type: boolean
+    Preview:
+      type: object
+      required:
+      - anchor
+      - frequency
+      properties:
+        anchor:
+          type: string
+        frequency:
+          type: string
+          enum:
+          - ONCE
+          - WEEKLY
+          - FORTNIGHTLY
+          - MONTHLY
+          - YEARLY
+    Occurrence:
+      type: object
+      required:
+      - id
+      - scheduleId
+      - accountId
+      - categoryId
+      - name
+      - amount
+      - originalDate
+      - dueDate
+      - tentative
+      - state
+      - version
+      properties:
+        id:
+          type: string
+        scheduleId:
+          type: string
+        accountId:
+          type: string
+        categoryId:
+          type: string
+        name:
+          type: string
+        amount:
+          type: string
+        originalDate:
+          type: string
+        dueDate:
+          type: string
+        tentative:
+          type: boolean
+        state:
+          type: string
+          enum:
+          - OPEN
+          - SKIPPED
+          - PAID
+        version:
+          type: integer
+        transactionId:
+          type: string
+    ExceptionInput:
+      type: object
+      required:
+      - version
+      - dueDate
+      - amount
+      - skip
+      properties:
+        version:
+          type: integer
+        dueDate:
+          type: string
+        amount:
+          type: string
+        skip:
+          type: boolean
 security:
 - session: []

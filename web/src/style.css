@@ -219,3 +219,8 @@ textarea { min-height: 4rem; border-radius: 10px; font: inherit; resize: vertica
 @media (max-width: 420px) {
   .pair, .filters { grid-template-columns: 1fr; }
 }
+
+.bills { display: grid; gap: 20px; }
+.check { display: flex; gap: 10px; align-items: center; }
+.check input { width: 20px; height: 20px; }
+.bills .actions { flex-wrap: wrap; }
