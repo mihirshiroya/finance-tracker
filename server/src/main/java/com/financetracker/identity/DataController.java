@@ -25,7 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
 class DataController {
     // Only these fixed identifiers are interpolated into queries. Exclude authentication
     // material, private session identifiers, retry caches and migration fingerprints.
-    private static final List<String> RECORDS = List.of("occurrence", "schedule", "posting",
+    private static final List<String> RECORDS = List.of("import_item", "import_batch", "occurrence", "schedule", "posting",
             "category_line", "ledger_transaction", "budget", "account", "category",
             "audit_log", "legacy_id", "membership");
 

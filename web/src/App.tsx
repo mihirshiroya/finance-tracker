@@ -1,3 +1,4 @@
+import Imports from "./Imports"
 import { NextWeek, Budgets, Forecast } from './Insights'
 import Bills from './Bills'
 import Migration from './Migration'
@@ -21,6 +22,7 @@ const primary = [
   { title: 'Accounts', path: '/accounts', Icon: Wallet },
 ]
 const secondary = [
+  { title: "Import and export", path: "/imports", Icon: ArrowLeftRight },
   { title: 'Budgets', path: '/budgets', Icon: ChartPie },
   { title: 'Forecast', path: '/forecast', Icon: ChartNoAxesCombined },
   { title: 'Settings', path: '/settings', Icon: Settings },
@@ -113,6 +115,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<><NextWeek zone={me.timeZone} /><Ledger timeZone={me.timeZone} overview /></>} />
           <Route path="/bills" element={<Bills timeZone={me.timeZone} />} />
+          <Route path="/imports" element={<Imports />} />
           <Route path="/accounts" element={<Accounts />} />
           <Route path="/transactions" element={<Ledger timeZone={me.timeZone} />} />
           <Route path="/more" element={

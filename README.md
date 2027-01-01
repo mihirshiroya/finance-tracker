@@ -54,3 +54,7 @@ Set APP_OPERATOR_EMAIL on the API to an existing verified operator's email to en
 For a disposable restore drill, run `bash scripts/restore-drill.sh finance-pg finance` with Docker, GnuPG and OpenSSL. Supply the local container name and migrated template database as arguments. The drill copies only schema, inserts synthetic data, encrypts and restores the dump, then checks the restored balance. The one-time drill key is discarded. Production backups require separate protected key storage and a retention schedule.
 
 To run the optional authenticated load test, use an empty disposable PostgreSQL database with a name ending in `_benchmark` and the development datasource variables. Set `FINANCE_BENCHMARK=true` and run `mvn -f server/pom.xml -Dtest=PlanningLoadTests test`. This creates 20 synthetic users with 10,000 transactions and 100 schedules each and leaves the fixtures for inspection. Run in isolation to avoid competing for CPU. Thresholds are 500 ms for forecast and 900 ms for settlement at p95.
+
+## Statements
+
+Use **Import and export** to compare a statement ending balance with the selected account. Review mapped dates, merchant names and signed amounts before confirming a batch. The importer accepts CSV, XLS, XLSX and OFX bank transactions, up to 1 MB and 500 rows at a time. Undo preserves edited and linked transactions. Use CSV for names outside the ASCII character set. PDF output is limited to ASCII.
