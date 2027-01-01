@@ -14,7 +14,6 @@ import jakarta.validation.constraints.*;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.EnableScheduling;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.annotation.JsonDeserialize;
@@ -25,7 +24,7 @@ import static com.financetracker.ledger.LedgerTypes.*;
 @RestController
 @RequestMapping("/api/v1")
 @Transactional(readOnly = true)
-class ScheduleController {
+public class ScheduleController {
     private final JdbcClient db;
     private final PostingService ledger;
 
@@ -186,7 +185,6 @@ class ScheduleController {
 
     record Pending(UUID id, LocalDate anchor, String frequency, LocalDate generatedThrough, String timeZone) {}
 
-    @Scheduled(fixedDelayString = "PT1H")
     @Transactional
     public void catchUp() {
         if (!db.sql("select pg_try_advisory_xact_lock(502601)").query(Boolean.class).single()) return;
@@ -194,7 +192,7 @@ class ScheduleController {
                 select s.id, s.anchor, s.frequency, s.generated_through, u.time_zone
                 from schedule s join membership m on m.ledger_id=s.ledger_id and m.role='OWNER'
                 join app_user u on u.id=m.user_id
-                where not s.paused and (s.generated_through is null or
+                where not exists (select from ledger l where l.id=s.ledger_id and l.frozen) and not s.paused and (s.generated_through is null or
                     s.generated_through < (now() at time zone u.time_zone)::date + interval '1 year')
                 for update of s skip locked
                 """).query(Pending.class).list();

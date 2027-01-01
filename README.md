@@ -44,3 +44,13 @@ For a host-side development server, use SMTP on localhost port 1025 and set `APP
 ## Rehearse a legacy import
 
 Use a frozen copy of a cleaned MongoDB database and a separate PostgreSQL target. Set LEGACY_MONGO_URI with an explicit database name and read-only access, and configure the three Spring datasource variables for the target. From server run `java -jar target/finance-server.jar --migrate-legacy` twice. Compare counts, monthly spending and balances before any cutover. Resolve conflicts before reopening writes. Unverified legacy users must recover access by email. Imported users review the currency, time zone and card balance signs before posting.
+
+## Operations and privacy
+
+Settings offers a personal JSON export. Confirmed deletion is immediate in the active database and revokes sessions. Shared ledgers are excluded. Before a beta, define the retention period and deletion process for external backups and legacy systems.
+
+Set APP_OPERATOR_EMAIL on the API to an existing verified operator's email to enable the authenticated /api/v1/operations page. With no operator configured, the page is unavailable. The scheduler checks upcoming bills hourly and compares balances to opening values plus postings nightly at 02:00 UTC. Monitor the finance.job.runs counter and ERROR logs for failed jobs and mismatches. The reconciliation job freezes affected ledgers. Investigate against a verified backup, reconcile postings and verify that balance_discrepancy is empty for the affected ledger before an authorized operator clears its frozen flag.
+
+For a disposable restore drill, run `bash scripts/restore-drill.sh finance-pg finance` with Docker, GnuPG and OpenSSL. Supply the local container name and migrated template database as arguments. The drill copies only schema, inserts synthetic data, encrypts and restores the dump, then checks the restored balance. The one-time drill key is discarded. Production backups require separate protected key storage and a retention schedule.
+
+To run the optional authenticated load test, use an empty disposable PostgreSQL database with a name ending in `_benchmark` and the development datasource variables. Set `FINANCE_BENCHMARK=true` and run `mvn -f server/pom.xml -Dtest=PlanningLoadTests test`. This creates 20 synthetic users with 10,000 transactions and 100 schedules each and leaves the fixtures for inspection. Run in isolation to avoid competing for CPU. Thresholds are 500 ms for forecast and 900 ms for settlement at p95.

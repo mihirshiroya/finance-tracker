@@ -1,3 +1,4 @@
+import PersonalData from './PersonalData'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import {
@@ -129,5 +130,6 @@ export default function Profile({ me, refresh, onExit }: {
     </section>
     <Passkeys />
     <Sessions onExit={onExit} />
+    <PersonalData onExit={onExit} />
   </div>
 }

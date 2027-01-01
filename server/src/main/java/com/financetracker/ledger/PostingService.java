@@ -38,6 +38,9 @@ public class PostingService {
                 where u.email = ? and u.verified and m.role = 'OWNER'
                 """ + (write ? " for update of l, m" : ""))
                 .param(email).query(Scope.class).optional().orElseThrow(LedgerTypes::missing);
+        if (write && db.sql("select frozen from ledger where id=?").param(scope.ledgerId()).query(Boolean.class).single()) {
+            throw conflict("RECONCILIATION_REQUIRED");
+        }
         if (write && db.sql("select exists(select 1 from legacy_import where ledger_id = ? and confirmed_at is null)")
                 .param(scope.ledgerId()).query(Boolean.class).single()) {
             throw conflict("CONFIRM_MIGRATION");

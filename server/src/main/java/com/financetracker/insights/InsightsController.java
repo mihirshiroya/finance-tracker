@@ -42,7 +42,9 @@ class InsightsController {
         var s = ledger.scope(user.getName(), false);
         var zone = db.sql("select time_zone from app_user where id=?").param(s.userId()).query(String.class).single();
         var today = LocalDate.now(ZoneId.of(zone));
-        var accounts = ledger.accounts(user.getName());
+        record Balance(UUID id, String alias, long balanceMinor) {}
+        var accounts = db.sql("select id, alias, balance_minor from account where ledger_id=? order by alias,id")
+                .param(s.ledgerId()).query(Balance.class).list();
         var flows = new ArrayList<>(db.sql("""
                 select id, account_id, name, due_date, amount_minor as amount, tentative
                 from occurrence where ledger_id=? and state='OPEN' and due_date < ?
@@ -56,7 +58,7 @@ class InsightsController {
             if (accounts.stream().noneMatch(a -> a.id().equals(expense.accountId))) throw missing();
             flows.add(new Flow(null, expense.accountId, "What-if expense", expense.date, -amount, false));
         }
-        return accounts.stream().map(a -> calculate(s, a.id(), a.alias(), s.parse(a.balance()), today, flows)).toList();
+        return accounts.stream().map(a -> calculate(s, a.id(), a.alias(), a.balanceMinor(), today, flows)).toList();
     }
 
     record Budget(UUID id, UUID categoryId, String name, String currency, String limit, long version,
