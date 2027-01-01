@@ -1,7 +1,8 @@
+import { Accounts, Ledger } from './Ledger'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import {
-  ArrowLeftRight, ArrowRight, CalendarDays, ChartNoAxesCombined, ChartPie, ChevronRight,
+  ArrowLeftRight, CalendarDays, ChartNoAxesCombined, ChartPie,
   Ellipsis, Layers, LayoutDashboard, Moon, ReceiptText, Settings, Sun, Wallet,
 } from 'lucide-react'
 import { useDispatch } from 'react-redux'
@@ -40,36 +41,6 @@ function Connection() {
       </span>
       {!online && !isFetching && <button onClick={refetch}>Retry</button>}
     </div>
-  )
-}
-
-function Overview() {
-  return (
-    <>
-      <section className="banner">
-        <h2>Your financial overview</h2>
-        <p>Track balances, upcoming payments and spending across your accounts.</p>
-        <Link to="/accounts">View accounts <ArrowRight /></Link>
-      </section>
-      <div className="panels">
-        <section>
-          <Link to="/bills" className="heading"><h2>Next 7 days</h2><ChevronRight /></Link>
-          <div className="empty">
-            <CalendarDays />
-            <h3>No scheduled bills</h3>
-            <p>Upcoming bills and income will appear here.</p>
-          </div>
-        </section>
-        <section>
-          <Link to="/transactions" className="heading"><h2>Recent transactions</h2><ChevronRight /></Link>
-          <div className="empty">
-            <ArrowLeftRight />
-            <h3>No transactions yet</h3>
-            <p>Your latest account activity will appear here.</p>
-          </div>
-        </section>
-      </div>
-    </>
   )
 }
 
@@ -137,14 +108,16 @@ export default function App() {
           </button>
         </header>
         <Routes>
-          <Route path="/" element={<Overview />} />
+          <Route path="/" element={<Ledger timeZone={me.timeZone} overview />} />
+          <Route path="/accounts" element={<Accounts />} />
+          <Route path="/transactions" element={<Ledger timeZone={me.timeZone} />} />
           <Route path="/more" element={
             <section className="directory">
               {secondary.map(page => <NavItem key={page.path} {...page} />)}
             </section>
           } />
           <Route path="/settings" element={<Profile me={me} refresh={refetch} onExit={clearSession} />} />
-          {pages.filter(page => !['/', '/more', '/settings'].includes(page.path)).map(({ path, Icon, title }) =>
+          {pages.filter(page => !['/', '/more', '/settings', '/accounts', '/transactions'].includes(page.path)).map(({ path, Icon, title }) =>
             <Route key={path} path={path} element={
               <section className="empty">
                 <Icon /><h2>{title} will be available in a later update.</h2>

@@ -281,11 +281,301 @@ paths:
                       type: string
                     label:
                       type: string
+  /api/v1/accounts:
+    get:
+      operationId: getAccounts
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+    post:
+      operationId: createAccount
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewAccount'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+  /api/v1/categories:
+    get:
+      operationId: getCategories
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+  /api/v1/transactions:
+    get:
+      operationId: getTransactions
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Entry'
+    post:
+      operationId: createEntry
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewEntry'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+  /api/v1/transactions/{id}:
+    put:
+      operationId: editEntry
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditEntry'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      operationId: deleteEntry
+      responses:
+        '204':
+          description: Success
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: version
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: confirmOverdraft
+        in: query
+        schema:
+          type: boolean
 components:
   securitySchemes:
     session:
       type: apiKey
       in: cookie
       name: SESSION
+  schemas:
+    Category:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    Account:
+      type: object
+      required:
+      - id
+      - currency
+      - balance
+      - version
+      - alias
+      - type
+      - opening
+      properties:
+        id:
+          type: string
+        currency:
+          type: string
+        balance:
+          type: string
+        version:
+          type: integer
+          format: int64
+        alias:
+          type: string
+        lastFour:
+          type: string
+        type:
+          type: string
+          enum:
+          - BANK
+          - CASH
+          - WALLET
+          - CARD
+        opening:
+          type: string
+    NewAccount:
+      type: object
+      required:
+      - alias
+      - type
+      - opening
+      properties:
+        alias:
+          type: string
+        lastFour:
+          type: string
+        type:
+          type: string
+          enum:
+          - BANK
+          - CASH
+          - WALLET
+          - CARD
+        opening:
+          type: string
+    Entry:
+      type: object
+      required:
+      - id
+      - version
+      - accountId
+      - categoryId
+      - amount
+      - postedOn
+      - merchant
+      - notes
+      - tags
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+          format: int64
+        accountId:
+          type: string
+        categoryId:
+          type: string
+        amount:
+          type: string
+        postedOn:
+          type: string
+          format: date
+        merchant:
+          type: string
+        notes:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+    NewEntry:
+      type: object
+      required:
+      - accountId
+      - categoryId
+      - amount
+      - postedOn
+      - merchant
+      - notes
+      - tags
+      properties:
+        accountId:
+          type: string
+        categoryId:
+          type: string
+        amount:
+          type: string
+        postedOn:
+          type: string
+          format: date
+        merchant:
+          type: string
+        notes:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        confirmOverdraft:
+          type: boolean
+    EditEntry:
+      type: object
+      required:
+      - version
+      - accountId
+      - categoryId
+      - amount
+      - postedOn
+      - merchant
+      - notes
+      - tags
+      properties:
+        version:
+          type: integer
+          format: int64
+        accountId:
+          type: string
+        categoryId:
+          type: string
+        amount:
+          type: string
+        postedOn:
+          type: string
+          format: date
+        merchant:
+          type: string
+        notes:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        confirmOverdraft:
+          type: boolean
+    Problem:
+      type: object
+      required:
+      - code
+      properties:
+        code:
+          type: string
 security:
 - session: []

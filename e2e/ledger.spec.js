@@ -1,0 +1,40 @@
+const { test, expect } = require('@playwright/test');
+const { signUp } = require('./session');
+
+test('open account, record expense, edit and delete without drift', async ({ page }) => {
+  test.setTimeout(90000);
+  const button = name => page.getByRole('button', { name, exact: true });
+  const field = name => page.getByLabel(name, { exact: true });
+  const balance = async amount => {
+    const response = await page.request.get('/api/v1/accounts');
+    expect(response.ok()).toBe(true);
+    const accounts = await response.json();
+    expect(accounts).toHaveLength(1);
+    expect(accounts[0].balance).toBe(amount);
+  };
+  await signUp(page);
+  await page.goto('/accounts');
+  await button('Add account').click();
+  await field('Account name').fill('Everyday');
+  await field('Opening balance').fill('1000.00');
+  await button('Save account').click();
+  await expect(page.getByText('Everyday', { exact: true }).first()).toBeVisible();
+  await balance('1000.00');
+  await page.goto('/transactions');
+  await button('Add transaction').click();
+  await field('Amount').fill('19.90');
+  await field('Merchant').fill('Market');
+  await button('Save transaction').click();
+  await expect(page.getByText('Market', { exact: true })).toBeVisible();
+  await balance('980.10');
+  await button('Edit').click();
+  await field('Amount').fill('20');
+  await button('Save transaction').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await balance('980.00');
+  page.on('dialog', dialog => dialog.accept());
+  await button('Delete').click();
+  await expect(page.getByText('Market', { exact: true })).toHaveCount(0);
+  await balance('1000.00');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

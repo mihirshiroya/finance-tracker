@@ -76,6 +76,58 @@ const injectedRtkApi = api.injectEndpoints({
     getPasskeys: build.query<GetPasskeysApiResponse, GetPasskeysApiArg>({
       query: () => ({ url: `/api/v1/passkeys` }),
     }),
+    getAccounts: build.query<GetAccountsApiResponse, GetAccountsApiArg>({
+      query: () => ({ url: `/api/v1/accounts` }),
+    }),
+    createAccount: build.mutation<
+      CreateAccountApiResponse,
+      CreateAccountApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v1/accounts`,
+        method: "POST",
+        body: queryArg.newAccount,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
+      }),
+    }),
+    getCategories: build.query<GetCategoriesApiResponse, GetCategoriesApiArg>({
+      query: () => ({ url: `/api/v1/categories` }),
+    }),
+    getTransactions: build.query<
+      GetTransactionsApiResponse,
+      GetTransactionsApiArg
+    >({
+      query: () => ({ url: `/api/v1/transactions` }),
+    }),
+    createEntry: build.mutation<CreateEntryApiResponse, CreateEntryApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v1/transactions`,
+        method: "POST",
+        body: queryArg.newEntry,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
+      }),
+    }),
+    editEntry: build.mutation<EditEntryApiResponse, EditEntryApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v1/transactions/${queryArg.id}`,
+        method: "PUT",
+        body: queryArg.editEntry,
+      }),
+    }),
+    deleteEntry: build.mutation<DeleteEntryApiResponse, DeleteEntryApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v1/transactions/${queryArg.id}`,
+        method: "DELETE",
+        params: {
+          version: queryArg.version,
+          confirmOverdraft: queryArg.confirmOverdraft,
+        },
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -160,6 +212,85 @@ export type GetPasskeysApiResponse = /** status 200 Success */ {
   label: string;
 }[];
 export type GetPasskeysApiArg = void;
+export type GetAccountsApiResponse = /** status 200 Success */ Account[];
+export type GetAccountsApiArg = void;
+export type CreateAccountApiResponse = /** status 200 Success */ Account;
+export type CreateAccountApiArg = {
+  "Idempotency-Key": string;
+  newAccount: NewAccount;
+};
+export type GetCategoriesApiResponse = /** status 200 Success */ Category[];
+export type GetCategoriesApiArg = void;
+export type GetTransactionsApiResponse = /** status 200 Success */ Entry[];
+export type GetTransactionsApiArg = void;
+export type CreateEntryApiResponse = /** status 200 Success */ Entry;
+export type CreateEntryApiArg = {
+  "Idempotency-Key": string;
+  newEntry: NewEntry;
+};
+export type EditEntryApiResponse = /** status 200 Success */ Entry;
+export type EditEntryApiArg = {
+  id: string;
+  editEntry: EditEntry;
+};
+export type DeleteEntryApiResponse = unknown;
+export type DeleteEntryApiArg = {
+  id: string;
+  version: number;
+  confirmOverdraft?: boolean;
+};
+export type Account = {
+  id: string;
+  currency: string;
+  balance: string;
+  version: number;
+  alias: string;
+  lastFour?: string;
+  type: "BANK" | "CASH" | "WALLET" | "CARD";
+  opening: string;
+};
+export type NewAccount = {
+  alias: string;
+  lastFour?: string;
+  type: "BANK" | "CASH" | "WALLET" | "CARD";
+  opening: string;
+};
+export type Category = {
+  id: string;
+  name: string;
+};
+export type Entry = {
+  id: string;
+  version: number;
+  accountId: string;
+  categoryId: string;
+  amount: string;
+  postedOn: string;
+  merchant: string;
+  notes: string;
+  tags: string[];
+};
+export type NewEntry = {
+  accountId: string;
+  categoryId: string;
+  amount: string;
+  postedOn: string;
+  merchant: string;
+  notes: string;
+  tags: string[];
+  confirmOverdraft?: boolean;
+};
+export type EditEntry = {
+  version: number;
+  accountId: string;
+  categoryId: string;
+  amount: string;
+  postedOn: string;
+  merchant: string;
+  notes: string;
+  tags: string[];
+  confirmOverdraft?: boolean;
+};
 export const {
   useGetStatusQuery,
   useGetCsrfQuery,
@@ -175,4 +306,11 @@ export const {
   useDeleteSessionsMutation,
   useDeleteSessionMutation,
   useGetPasskeysQuery,
+  useGetAccountsQuery,
+  useCreateAccountMutation,
+  useGetCategoriesQuery,
+  useGetTransactionsQuery,
+  useCreateEntryMutation,
+  useEditEntryMutation,
+  useDeleteEntryMutation,
 } = injectedRtkApi;
