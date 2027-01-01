@@ -229,6 +229,34 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.reminder,
       }),
     }),
+    forecast: build.query<ForecastApiResponse, ForecastApiArg>({
+      query: () => ({ url: `/api/v1/forecast` }),
+    }),
+    scenario: build.mutation<ScenarioApiResponse, ScenarioApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v1/forecast/scenario`,
+        method: "POST",
+        body: queryArg.scenario,
+      }),
+    }),
+    budgets: build.query<BudgetsApiResponse, BudgetsApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v1/budgets`,
+        params: {
+          month: queryArg.month,
+        },
+      }),
+    }),
+    saveLimit: build.mutation<SaveLimitApiResponse, SaveLimitApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v1/budgets`,
+        method: "PUT",
+        body: queryArg.limit,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -395,6 +423,21 @@ export type SetReminderApiArg = {
   id: string;
   reminder: Reminder;
 };
+export type ForecastApiResponse = /** status 200 Success */ Outlook[];
+export type ForecastApiArg = void;
+export type ScenarioApiResponse = /** status 200 Success */ Outlook[];
+export type ScenarioApiArg = {
+  scenario: Scenario;
+};
+export type BudgetsApiResponse = /** status 200 Success */ Budget[];
+export type BudgetsApiArg = {
+  month: string;
+};
+export type SaveLimitApiResponse = /** status 200 Success */ Saved;
+export type SaveLimitApiArg = {
+  "Idempotency-Key": string;
+  limit: Limit;
+};
 export type Account = {
   id: string;
   currency: string;
@@ -547,6 +590,63 @@ export type Reminder = {
   dismissed: boolean;
   snoozeUntil?: string;
 };
+export type ForecastEvent = {
+  id?: string;
+  name: string;
+  dueDate: string;
+  amount: string;
+  balance: string;
+};
+export type Day = {
+  date: string;
+  closing: string;
+  events: ForecastEvent[];
+};
+export type Outlook = {
+  accountId: string;
+  alias: string;
+  currency: string;
+  posted: string;
+  lowest: string;
+  lowDate: string;
+  shortfall?: string;
+  closing: string;
+  days: Day[];
+};
+export type Scenario = {
+  accountId: string;
+  date: string;
+  amount: string;
+};
+export type Line = {
+  id: string;
+  categoryId: string;
+  date: string;
+  name: string;
+  amount: string;
+  committed: boolean;
+};
+export type Budget = {
+  id: string;
+  categoryId?: string;
+  name: string;
+  currency: string;
+  limit: string;
+  version: number;
+  actual: string;
+  committed: string;
+  remaining: string;
+  items: Line[];
+};
+export type Saved = {
+  id: string;
+};
+export type Limit = {
+  month: string;
+  categoryId?: string;
+  limit: string;
+  version?: number;
+};
 export const {
   useGetStatusQuery,
   useGetCsrfQuery,
@@ -583,4 +683,8 @@ export const {
   useGetRemindersQuery,
   usePutRemindersMutation,
   useSetReminderMutation,
+  useForecastQuery,
+  useScenarioMutation,
+  useBudgetsQuery,
+  useSaveLimitMutation,
 } = injectedRtkApi;

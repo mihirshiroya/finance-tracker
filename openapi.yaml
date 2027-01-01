@@ -644,6 +644,75 @@ paths:
         required: true
         schema:
           type: string
+  /api/v1/forecast:
+    get:
+      operationId: forecast
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Outlook'
+  /api/v1/forecast/scenario:
+    post:
+      operationId: scenario
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Outlook'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Scenario'
+  /api/v1/budgets:
+    get:
+      operationId: budgets
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Budget'
+      parameters:
+      - name: month
+        in: query
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: saveLimit
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Limit'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
 components:
   securitySchemes:
     session:
@@ -1116,5 +1185,161 @@ components:
           type: boolean
         daysBefore:
           type: integer
+    ForecastEvent:
+      type: object
+      required:
+      - name
+      - dueDate
+      - amount
+      - balance
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        dueDate:
+          type: string
+        amount:
+          type: string
+        balance:
+          type: string
+    Day:
+      type: object
+      required:
+      - date
+      - closing
+      - events
+      properties:
+        date:
+          type: string
+        closing:
+          type: string
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForecastEvent'
+    Outlook:
+      type: object
+      required:
+      - accountId
+      - alias
+      - currency
+      - posted
+      - lowest
+      - lowDate
+      - closing
+      - days
+      properties:
+        accountId:
+          type: string
+        alias:
+          type: string
+        currency:
+          type: string
+        posted:
+          type: string
+        lowest:
+          type: string
+        lowDate:
+          type: string
+        shortfall:
+          type: string
+        closing:
+          type: string
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/Day'
+    Scenario:
+      type: object
+      required:
+      - accountId
+      - date
+      - amount
+      properties:
+        accountId:
+          type: string
+        date:
+          type: string
+        amount:
+          type: string
+    Line:
+      type: object
+      required:
+      - id
+      - categoryId
+      - date
+      - name
+      - amount
+      - committed
+      properties:
+        id:
+          type: string
+        categoryId:
+          type: string
+        date:
+          type: string
+        name:
+          type: string
+        amount:
+          type: string
+        committed:
+          type: boolean
+    Budget:
+      type: object
+      required:
+      - id
+      - name
+      - currency
+      - limit
+      - version
+      - actual
+      - committed
+      - remaining
+      - items
+      properties:
+        id:
+          type: string
+        categoryId:
+          type: string
+        name:
+          type: string
+        currency:
+          type: string
+        limit:
+          type: string
+        version:
+          type: integer
+        actual:
+          type: string
+        committed:
+          type: string
+        remaining:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Line'
+    Limit:
+      type: object
+      required:
+      - month
+      - limit
+      properties:
+        month:
+          type: string
+        categoryId:
+          type: string
+        limit:
+          type: string
+        version:
+          type: integer
+    Saved:
+      type: object
+      required:
+      - id
+      properties:
+        id:
+          type: string
 security:
 - session: []

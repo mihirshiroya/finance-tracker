@@ -4,6 +4,9 @@ permissions:
   contents: read
 jobs:
   verify:
+    strategy:
+      matrix:
+        browser: [desktop, mobile]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -54,7 +57,7 @@ jobs:
           java -jar ../server/target/finance-server.jar &
           npm --prefix ../web run dev -- --strictPort &
           curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://localhost:5173/api/v1/status
-          npm test
+          npm test -- --project=${{ matrix.browser }}
   legacy-privacy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
