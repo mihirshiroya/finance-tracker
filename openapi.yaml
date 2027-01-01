@@ -530,6 +530,120 @@ paths:
         required: true
         schema:
           type: string
+  /api/v1/occurrences/{id}/settle:
+    post:
+      operationId: settle
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Occurrence'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Settlement'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+  /api/v1/occurrences/{id}/unlink:
+    post:
+      operationId: unlink
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Occurrence'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Unlink'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/v1/occurrences/{id}/matches:
+    get:
+      operationId: getMatches
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Entry'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/v1/reminders:
+    get:
+      operationId: getReminders
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminders'
+    put:
+      operationId: putReminders
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminders'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reminders'
+  /api/v1/occurrences/{id}/reminder:
+    post:
+      operationId: setReminder
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Occurrence'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reminder'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
 components:
   securitySchemes:
     session:
@@ -903,6 +1017,8 @@ components:
       - tentative
       - state
       - version
+      - dismissed
+      - createdPayment
       properties:
         id:
           type: string
@@ -932,6 +1048,12 @@ components:
           type: integer
         transactionId:
           type: string
+        dismissed:
+          type: boolean
+        snoozeUntil:
+          type: string
+        createdPayment:
+          type: boolean
     ExceptionInput:
       type: object
       required:
@@ -948,5 +1070,51 @@ components:
           type: string
         skip:
           type: boolean
+    Settlement:
+      type: object
+      required:
+      - version
+      properties:
+        version:
+          type: integer
+        transactionId:
+          type: string
+        amount:
+          type: string
+        postedOn:
+          type: string
+        confirmOverdraft:
+          type: boolean
+    Unlink:
+      type: object
+      required:
+      - version
+      properties:
+        version:
+          type: integer
+        confirmOverdraft:
+          type: boolean
+    Reminder:
+      type: object
+      required:
+      - version
+      - dismissed
+      properties:
+        version:
+          type: integer
+        dismissed:
+          type: boolean
+        snoozeUntil:
+          type: string
+    Reminders:
+      type: object
+      required:
+      - enabled
+      - daysBefore
+      properties:
+        enabled:
+          type: boolean
+        daysBefore:
+          type: integer
 security:
 - session: []

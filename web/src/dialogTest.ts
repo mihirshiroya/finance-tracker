@@ -1,4 +1,4 @@
-import { afterEach, beforeEach } from 'vitest'
+import { afterAll, beforeEach } from 'vitest'
 
 // jsdom lacks the modal dialog methods. Keep the DOM visibility state for tests.
 if (!HTMLDialogElement.prototype.showModal) {
@@ -6,7 +6,7 @@ if (!HTMLDialogElement.prototype.showModal) {
     HTMLDialogElement.prototype.showModal = function () { this.open = true }
     HTMLDialogElement.prototype.close = function () { this.open = false }
   })
-  afterEach(() => {
+  afterAll(() => {
     Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
     Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
   })

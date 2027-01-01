@@ -190,6 +190,45 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.exceptionInput,
       }),
     }),
+    settle: build.mutation<SettleApiResponse, SettleApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v1/occurrences/${queryArg.id}/settle`,
+        method: "POST",
+        body: queryArg.settlement,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
+      }),
+    }),
+    unlink: build.mutation<UnlinkApiResponse, UnlinkApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v1/occurrences/${queryArg.id}/unlink`,
+        method: "POST",
+        body: queryArg.unlink,
+      }),
+    }),
+    getMatches: build.query<GetMatchesApiResponse, GetMatchesApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v1/occurrences/${queryArg.id}/matches`,
+      }),
+    }),
+    getReminders: build.query<GetRemindersApiResponse, GetRemindersApiArg>({
+      query: () => ({ url: `/api/v1/reminders` }),
+    }),
+    putReminders: build.mutation<PutRemindersApiResponse, PutRemindersApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v1/reminders`,
+        method: "PUT",
+        body: queryArg.reminders,
+      }),
+    }),
+    setReminder: build.mutation<SetReminderApiResponse, SetReminderApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v1/occurrences/${queryArg.id}/reminder`,
+        method: "POST",
+        body: queryArg.reminder,
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -330,6 +369,32 @@ export type EditOccurrenceApiArg = {
   id: string;
   exceptionInput: ExceptionInput;
 };
+export type SettleApiResponse = /** status 200 Success */ Occurrence;
+export type SettleApiArg = {
+  id: string;
+  "Idempotency-Key": string;
+  settlement: Settlement;
+};
+export type UnlinkApiResponse = /** status 200 Success */ Occurrence;
+export type UnlinkApiArg = {
+  id: string;
+  unlink: Unlink;
+};
+export type GetMatchesApiResponse = /** status 200 Success */ Entry[];
+export type GetMatchesApiArg = {
+  id: string;
+};
+export type GetRemindersApiResponse = /** status 200 Success */ Reminders;
+export type GetRemindersApiArg = void;
+export type PutRemindersApiResponse = /** status 200 Success */ Reminders;
+export type PutRemindersApiArg = {
+  reminders: Reminders;
+};
+export type SetReminderApiResponse = /** status 200 Success */ Occurrence;
+export type SetReminderApiArg = {
+  id: string;
+  reminder: Reminder;
+};
 export type Account = {
   id: string;
   currency: string;
@@ -452,12 +517,35 @@ export type Occurrence = {
   state: "OPEN" | "SKIPPED" | "PAID";
   version: number;
   transactionId?: string;
+  dismissed: boolean;
+  snoozeUntil?: string;
+  createdPayment: boolean;
 };
 export type ExceptionInput = {
   version: number;
   dueDate: string;
   amount: string;
   skip: boolean;
+};
+export type Settlement = {
+  version: number;
+  transactionId?: string;
+  amount?: string;
+  postedOn?: string;
+  confirmOverdraft?: boolean;
+};
+export type Unlink = {
+  version: number;
+  confirmOverdraft?: boolean;
+};
+export type Reminders = {
+  enabled: boolean;
+  daysBefore: number;
+};
+export type Reminder = {
+  version: number;
+  dismissed: boolean;
+  snoozeUntil?: string;
 };
 export const {
   useGetStatusQuery,
@@ -489,4 +577,10 @@ export const {
   usePreviewScheduleMutation,
   useGetOccurrencesQuery,
   useEditOccurrenceMutation,
+  useSettleMutation,
+  useUnlinkMutation,
+  useGetMatchesQuery,
+  useGetRemindersQuery,
+  usePutRemindersMutation,
+  useSetReminderMutation,
 } = injectedRtkApi;
