@@ -40,3 +40,7 @@ Stop legacy writes before cleaning any existing database. Use the updated client
 Use **Create account** and check the development inbox at http://localhost:8025 to verify the email address. Compose runs Mailpit locally and sends no mail externally. Use disposable test credentials. In Settings you can manage appearance, currency, time zone, passkeys and sessions. Passkeys require a supported browser on localhost or HTTPS. The relying-party origin must match the page origin exactly, including the port.
 
 For a host-side development server, use SMTP on localhost port 1025 and set `APP_ORIGIN` when using a different origin. The browser tests use a dedicated local Mailpit inbox (`MAIL_URL`) and create test accounts. Never point them at production. Configure trusted HTTPS, the external origin, private SMTP and production-grade secrets before deployment. The current rate limit is process-local and groups requests by source IP.
+
+## Rehearse a legacy import
+
+Use a frozen copy of a cleaned MongoDB database and a separate PostgreSQL target. Set LEGACY_MONGO_URI with an explicit database name and read-only access, and configure the three Spring datasource variables for the target. From server run `java -jar target/finance-server.jar --migrate-legacy` twice. Compare counts, monthly spending and balances before any cutover. Resolve conflicts before reopening writes. Unverified legacy users must recover access by email. Imported users review the currency, time zone and card balance signs before posting.

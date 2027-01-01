@@ -128,6 +128,19 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    review: build.query<ReviewApiResponse, ReviewApiArg>({
+      query: () => ({ url: `/api/v1/migration/status` }),
+    }),
+    confirmImport: build.mutation<
+      ConfirmImportApiResponse,
+      ConfirmImportApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v1/migration/confirm`,
+        method: "POST",
+        body: queryArg.confirmation,
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -239,6 +252,12 @@ export type DeleteEntryApiArg = {
   version: number;
   confirmOverdraft?: boolean;
 };
+export type ReviewApiResponse = /** status 200 Success */ Review;
+export type ReviewApiArg = void;
+export type ConfirmImportApiResponse = unknown;
+export type ConfirmImportApiArg = {
+  confirmation: Confirmation;
+};
 export type Account = {
   id: string;
   currency: string;
@@ -291,6 +310,27 @@ export type EditEntry = {
   tags: string[];
   confirmOverdraft?: boolean;
 };
+export type ImportedAccount = {
+  id: string;
+  alias: string;
+  type: string;
+  balance: string;
+};
+export type Review = {
+  pending: boolean;
+  timeZone: string;
+  currency: string;
+  accounts: ImportedAccount[];
+};
+export type ConfirmedAccount = {
+  id: string;
+  balance: string;
+};
+export type Confirmation = {
+  timeZone: string;
+  currency: string;
+  accounts: ConfirmedAccount[];
+};
 export const {
   useGetStatusQuery,
   useGetCsrfQuery,
@@ -313,4 +353,6 @@ export const {
   useCreateEntryMutation,
   useEditEntryMutation,
   useDeleteEntryMutation,
+  useReviewQuery,
+  useConfirmImportMutation,
 } = injectedRtkApi;

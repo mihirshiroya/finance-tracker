@@ -1,3 +1,4 @@
+import Migration from './Migration'
 import { Accounts, Ledger } from './Ledger'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
@@ -84,7 +85,7 @@ export default function App() {
   if (error) return <main><p role="alert">Could not check your session.</p><button onClick={refetch}>Retry</button></main>
   if (!me) return <main role="status">Checking your session…</main>
   return (
-    <div className="shell">
+    <Migration><div className="shell">
       <a className="skip" href="#main">Skip to content</a>
       <aside>
         <Link className="brand" to="/"><Layers />Finance Tracker</Link>
@@ -128,6 +129,6 @@ export default function App() {
           <Route path="*" element={<Link to="/">Back to overview</Link>} />
         </Routes>
       </main>
-    </div>
+    </div></Migration>
   )
 }

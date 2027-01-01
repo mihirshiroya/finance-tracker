@@ -13,6 +13,7 @@ beforeEach(() => {
     if (input === '/api/v1/auth/csrf') return Response.json({token: 'csrf'})
     const path = new URL((input as Request).url).pathname
     if (path.endsWith('/me')) return Response.json(userProfile)
+    if (path.endsWith('/migration/status')) return Response.json({pending: false})
     if (path.endsWith('/status')) return Response.json({status:'ok'})
     return Response.json([])
   }))
@@ -37,7 +38,7 @@ test('hides private routes until sign-in and attaches the session CSRF token', a
 })
 
 test('queries the service and supports manual retry', async () => {
-  request.mockResolvedValueOnce(Response.json(userProfile)).mockResolvedValueOnce(Response.json({}, {status: 503}))
+  request.mockResolvedValueOnce(Response.json(userProfile)).mockResolvedValueOnce(Response.json({pending:false})).mockResolvedValueOnce(Response.json({}, {status: 503}))
   const user = renderApp()
   await screen.findByText('Offline')
   expect(request).toHaveBeenCalledWith(expect.objectContaining({

@@ -7,6 +7,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
+      mongo:
+        image: mongo:8.0
+        ports: ["27017:27017"]
       mail:
         image: axllent/mailpit:v1.27
         ports: ["1025:1025", "8025:8025"]
@@ -19,6 +22,7 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U finance" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
+      TEST_MONGO_URI: mongodb://127.0.0.1:27017
       SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/finance
       SPRING_DATASOURCE_USERNAME: finance
       SPRING_DATASOURCE_PASSWORD: finance

@@ -401,6 +401,28 @@ paths:
         in: query
         schema:
           type: boolean
+  /api/v1/migration/status:
+    get:
+      operationId: review
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+  /api/v1/migration/confirm:
+    post:
+      operationId: confirmImport
+      responses:
+        '204':
+          description: Success
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Confirmation'
 components:
   securitySchemes:
     session:
@@ -577,5 +599,64 @@ components:
       properties:
         code:
           type: string
+    ImportedAccount:
+      type: object
+      required:
+      - id
+      - alias
+      - type
+      - balance
+      properties:
+        id:
+          type: string
+        alias:
+          type: string
+        type:
+          type: string
+        balance:
+          type: string
+    ConfirmedAccount:
+      type: object
+      required:
+      - id
+      - balance
+      properties:
+        id:
+          type: string
+        balance:
+          type: string
+    Review:
+      type: object
+      required:
+      - pending
+      - timeZone
+      - currency
+      - accounts
+      properties:
+        pending:
+          type: boolean
+        timeZone:
+          type: string
+        currency:
+          type: string
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportedAccount'
+    Confirmation:
+      type: object
+      required:
+      - timeZone
+      - currency
+      - accounts
+      properties:
+        timeZone:
+          type: string
+        currency:
+          type: string
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConfirmedAccount'
 security:
 - session: []

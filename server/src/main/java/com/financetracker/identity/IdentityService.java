@@ -34,7 +34,9 @@ class IdentityService {
         db.sql("""
                 INSERT INTO app_user(email, password_hash) VALUES (?, ?)
                 ON CONFLICT (email) DO UPDATE SET password_hash = excluded.password_hash
-                WHERE NOT app_user.verified RETURNING id
+                WHERE NOT app_user.verified
+                AND NOT EXISTS (SELECT 1 FROM legacy_import WHERE user_id = app_user.id)
+                RETURNING id
                 """).params(email, hash).query(UUID.class).optional()
                 .ifPresent(id -> sendCode(id, email, "verify"));
     }
@@ -55,7 +57,10 @@ class IdentityService {
 
     @Transactional
     public void forgot(String email) {
-        db.sql("SELECT id FROM app_user WHERE email = ? AND verified")
+        db.sql("""
+                SELECT id FROM app_user WHERE email = ? AND
+                (verified OR EXISTS (SELECT 1 FROM legacy_import WHERE user_id = app_user.id))
+                """)
                 .param(email).query(UUID.class).optional().ifPresent(id -> sendCode(id, email, "reset"));
     }
 
@@ -63,7 +68,7 @@ class IdentityService {
     public void reset(String token, String password) {
         String hash = encode(password);
         UUID id = consume(token, "reset");
-        String email = db.sql("UPDATE app_user SET password_hash = ? WHERE id = ? RETURNING email")
+        String email = db.sql("UPDATE app_user SET password_hash = ?, verified = true WHERE id = ? RETURNING email")
                 .params(hash, id).query(String.class).single();
         db.sql("DELETE FROM spring_session WHERE principal_name = ?").param(email).update();
     }

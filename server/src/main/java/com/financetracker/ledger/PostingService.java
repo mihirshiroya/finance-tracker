@@ -31,13 +31,18 @@ public class PostingService {
     // or reading old postings, including edits that move money between accounts.
     @Transactional(propagation = Propagation.MANDATORY)
     public Scope scope(String email, boolean write) {
-        return db.sql("""
+        var scope = db.sql("""
                 select l.id as ledger_id, m.user_id, l.currency
                 from ledger l join membership m on m.ledger_id = l.id
                 join app_user u on u.id = m.user_id
                 where u.email = ? and u.verified and m.role = 'OWNER'
                 """ + (write ? " for update of l, m" : ""))
                 .param(email).query(Scope.class).optional().orElseThrow(LedgerTypes::missing);
+        if (write && db.sql("select exists(select 1 from legacy_import where ledger_id = ? and confirmed_at is null)")
+                .param(scope.ledgerId()).query(Boolean.class).single()) {
+            throw conflict("CONFIRM_MIGRATION");
+        }
+        return scope;
     }
 
     public List<Category> categories(String email) {
